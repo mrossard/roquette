@@ -1,6 +1,6 @@
 {% set scanStatus = messageObject ? messageObject.virusScanStatus : null %}
 
-{% if scanStatus == 'pending' %}
+{% if scanStatus == 'pending' or scanStatus is null %}
     <div class="message-attachment security-scanning" style="border-color: var(--border-glass); background: rgba(255, 255, 255, 0.02);">
         <span class="attachment-icon">🔄</span>
         <div class="attachment-details">

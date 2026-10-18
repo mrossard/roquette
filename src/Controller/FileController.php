@@ -163,19 +163,30 @@ final class FileController extends AbstractController
             throw $this->createNotFoundException($this->translator->trans('Fichier non trouvé.'));
         }
 
-        $this->checkVirusScanStatus($message);
         $this->authorizeMessageAccess($message);
+        $this->checkVirusScanStatus($message);
 
         return $message;
     }
 
     private function checkVirusScanStatus(Message $message): void
     {
-        if ($message->getVirusScanStatus() !== null && $message->getVirusScanStatus() !== 'clean') {
+        if ($message->getVirusScanStatus() !== 'clean') {
+            $status = $message->getVirusScanStatus();
+            if ($status === 'pending' || $status === null) {
+                throw $this->createAccessDeniedException(
+                    $this->translator->trans('L\'analyse antivirus de ce fichier est en cours.')
+                );
+            }
+
+            if ($status === 'failed') {
+                throw $this->createAccessDeniedException(
+                    $this->translator->trans('L\'analyse antivirus a échoué. Le fichier est temporairement inaccessible.')
+                );
+            }
+
             throw $this->createAccessDeniedException(
-                $message->getVirusScanStatus() === 'pending'
-                    ? $this->translator->trans('L\'analyse antivirus de ce fichier est en cours.')
-                    : $this->translator->trans('L\'accès à ce fichier a été bloqué par l\'antivirus.'),
+                $this->translator->trans('L\'accès à ce fichier a été bloqué par l\'antivirus.')
             );
         }
     }

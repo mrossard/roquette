@@ -80,6 +80,7 @@ class FileControllerTest extends WebTestCase
         $message->setFilePath('uploads/document-abc123.pdf');
         $message->setFileSize(1024);
         $message->setMimeType('application/pdf');
+        $message->setVirusScanStatus('clean');
         $this->entityManager->persist($message);
         $this->entityManager->flush();
 
@@ -149,6 +150,7 @@ class FileControllerTest extends WebTestCase
         $message->setFilePath('uploads/document-abc123.pdf');
         $message->setFileSize(1024);
         $message->setMimeType('application/pdf');
+        $message->setVirusScanStatus('clean');
         $this->entityManager->persist($message);
         $this->entityManager->flush();
 
@@ -218,6 +220,7 @@ class FileControllerTest extends WebTestCase
         $message->setFileName('secret.txt');
         $message->setFilePath('uploads/secret.txt');
         $message->setMimeType('text/plain');
+        $message->setVirusScanStatus('clean');
         $this->entityManager->persist($message);
         $this->entityManager->flush();
 
@@ -265,6 +268,7 @@ class FileControllerTest extends WebTestCase
         $message->setFilePath('uploads/' . $fileName . '-' . uniqid());
         $message->setFileSize(1024);
         $message->setMimeType($mimeType);
+        $message->setVirusScanStatus('clean');
         $this->entityManager->persist($message);
         $this->entityManager->flush();
 
@@ -459,6 +463,7 @@ class FileControllerTest extends WebTestCase
         $message->setContent('Private file');
         $message->setFileName('secret.txt');
         $message->setFilePath('uploads/secret.txt');
+        $message->setVirusScanStatus('clean');
         $this->entityManager->persist($message);
         $this->entityManager->flush();
 
@@ -514,4 +519,83 @@ class FileControllerTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(403);
     }
+
+    #[Test]
+    public function testDownloadBlockedWhenVirusScanStatusIsInfected(): void
+    {
+        $message = $this->createMessageWithFile();
+        $message->setVirusScanStatus('infected');
+        $this->entityManager->flush();
+
+        $this->client->request('GET', sprintf('/messages/%d/download', $message->getId()));
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function testDownloadBlockedWhenVirusScanStatusIsPending(): void
+    {
+        $message = $this->createMessageWithFile();
+        $message->setVirusScanStatus('pending');
+        $this->entityManager->flush();
+
+        $this->client->request('GET', sprintf('/messages/%d/download', $message->getId()));
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function testDownloadBlockedWhenVirusScanStatusIsFailed(): void
+    {
+        $message = $this->createMessageWithFile();
+        $message->setVirusScanStatus('failed');
+        $this->entityManager->flush();
+
+        $this->client->request('GET', sprintf('/messages/%d/download', $message->getId()));
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function testDownloadBlockedWhenVirusScanStatusIsNull(): void
+    {
+        $message = $this->createMessageWithFile();
+        $message->setVirusScanStatus(null);
+        $this->entityManager->flush();
+
+        $this->client->request('GET', sprintf('/messages/%d/download', $message->getId()));
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function testAuthorizeCheckedBeforeVirusStatus(): void
+    {
+        $privateChannel = new Channel();
+        $privateChannel->setName('Secret Channel');
+        $privateChannel->setSlug('test-file-secret-order');
+        $privateChannel->setCreator($this->testUser);
+        $privateChannel->addMember($this->testUser);
+        $privateChannel->setIsPrivate(true);
+        $this->entityManager->persist($privateChannel);
+
+        $message = new Message();
+        $message->setChannel($privateChannel);
+        $message->setAuthor($this->testUser);
+        $message->setContent('Infected file');
+        $message->setFileName('malware.exe');
+        $message->setFilePath('uploads/malware.exe');
+        $message->setVirusScanStatus('infected');
+        $this->entityManager->persist($message);
+        $this->entityManager->flush();
+
+        $otherUser = $this->createOtherUser();
+        $this->client->loginUser($otherUser);
+
+        $this->client->request('GET', sprintf('/messages/%d/download', $message->getId()));
+
+        // Access denied due to channel authorization, NOT disclosing infection status
+        $this->assertResponseStatusCodeSame(403);
+    }
 }
+

@@ -71,6 +71,10 @@ class ScanFileMessageHandler
         } catch (\Exception $e) {
             $this->logger->error(sprintf('ClamAV scan failed for message %d: %s', $messageId, $e->getMessage()));
             $dbMessage->setVirusScanStatus('failed');
+            $this->em->flush();
+            $this->messageBroadcaster->broadcastMessageUpdate($dbMessage);
+
+            throw $e;
         }
 
         $this->em->flush();
