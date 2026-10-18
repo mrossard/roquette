@@ -365,7 +365,7 @@ document.body.addEventListener('htmx:sseError', () => {
         offlineBannerTimer = window.setTimeout(() => {
             offlineBannerTimer = null;
             showOfflineNow();
-        }, 2500);
+        }, 6000);
     };
 
     el.addEventListener('htmx:beforeSwap', function onSwap(e) {
