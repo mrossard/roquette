@@ -12,6 +12,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -26,7 +27,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['username'], message: 'Ce nom d\'utilisateur est déjà pris.')]
 #[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
 #[UniqueEntity(fields: ['slug'], errorPath: 'username', message: 'Ce nom d\'utilisateur est déjà pris.')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     public const string ROBOT_USERNAME = 'robot-roquette';
 
@@ -630,5 +631,27 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $slug = preg_replace('/[^a-z0-9]+/i', '-', $username);
 
         return trim(strtolower($slug), '-');
+    }
+
+    public function isEqualTo(UserInterface $user): bool
+    {
+        if (!$user instanceof self) {
+            return false;
+        }
+
+        if ($this->getUserIdentifier() !== $user->getUserIdentifier()) {
+            return false;
+        }
+
+        if (!hash_equals((string) $this->getPassword(), (string) $user->getPassword())) {
+            return false;
+        }
+
+        // A banned user is never equal to a valid session user
+        if ($this->isBanned() !== $user->isBanned() || $user->isBanned() || $this->isBanned()) {
+            return false;
+        }
+
+        return true;
     }
 }

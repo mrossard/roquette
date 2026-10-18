@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Security\BannedUserChecker;
 use App\Service\RobotUserProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 
 class BannedUserCheckerTest extends TestCase
@@ -56,4 +57,27 @@ class BannedUserCheckerTest extends TestCase
 
         $this->checker->checkPreAuth($user);
     }
+
+    public function testCheckPostAuthAllowsNormalActiveUser(): void
+    {
+        $user = $this->createStub(User::class);
+        $user->method('isBanned')->willReturn(false);
+        $user->method('getUsername')->willReturn('normal_user');
+
+        $this->checker->checkPostAuth($user);
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function testCheckPostAuthThrowsExceptionForBannedUser(): void
+    {
+        $user = $this->createStub(User::class);
+        $user->method('isBanned')->willReturn(true);
+        $user->method('getUsername')->willReturn('banned_user');
+
+        $this->expectException(CustomUserMessageAccountStatusException::class);
+        $this->expectExceptionMessage('Votre compte a été suspendu. Veuillez contacter un administrateur.');
+
+        $this->checker->checkPostAuth($user);
+    }
 }
+

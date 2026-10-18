@@ -170,6 +170,27 @@ class AdminControllerTest extends WebTestCase
     }
 
     #[Test]
+    public function testBannedUserSessionRevokedOnNextRequest(): void
+    {
+        // 1. User has an active authenticated session
+        $this->client->loginUser($this->normalUser);
+        $this->client->request('GET', '/channels/general');
+        $this->assertResponseIsSuccessful();
+
+        // 2. An admin bans the user in database
+        $this->normalUser->setBannedAt(new \DateTimeImmutable());
+        $this->normalUser->setBannedReason('Violation des règles');
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        // 3. User attempts to perform another request with their existing session
+        $this->client->request('GET', '/channels/general');
+
+        // BannedUserChecker::checkPostAuth kicks in: token revoked, redirected to login
+        $this->assertResponseRedirects('/login');
+    }
+
+    #[Test]
     public function testListExports(): void
     {
         $this->client->loginUser($this->adminUser);

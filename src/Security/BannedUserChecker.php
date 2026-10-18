@@ -7,6 +7,7 @@ namespace App\Security;
 use App\Entity\User;
 use App\Service\RobotUserProvider;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Core\User\UserCheckerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -34,5 +35,16 @@ class BannedUserChecker implements UserCheckerInterface
         }
     }
 
-    public function checkPostAuth(UserInterface $user, #[\SensitiveParameter] ?TokenInterface $token = null): void {}
+    public function checkPostAuth(UserInterface $user, #[\SensitiveParameter] ?TokenInterface $token = null): void
+    {
+        if (!$user instanceof User) {
+            return;
+        }
+
+        if ($user->isBanned()) {
+            throw new CustomUserMessageAccountStatusException(
+                'Votre compte a été suspendu. Veuillez contacter un administrateur.',
+            );
+        }
+    }
 }
