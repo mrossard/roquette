@@ -69,7 +69,7 @@ class ChannelAdminVoter extends Voter
         /** @var Channel $channel */
         $channel = $subject;
 
-        if ($channel->getWorkspace() !== null && $channel->getWorkspace()->getCreator()?->getId() === $user->getId()) {
+        if ($channel->getWorkspace() !== null && $user->getId() !== null && $channel->getWorkspace()->getCreator()?->getId() === $user->getId()) {
             return true;
         }
 

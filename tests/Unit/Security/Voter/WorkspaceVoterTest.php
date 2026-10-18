@@ -126,4 +126,46 @@ class WorkspaceVoterTest extends TestCase
 
         $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
     }
+
+    #[Test]
+    public function voteGrantsEditWhenCreatorIsDifferentInstanceWithSameId(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(42);
+
+        $creatorProxy = $this->createMock(User::class);
+        $creatorProxy->method('getId')->willReturn(42);
+
+        $token = $this->createMock(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+
+        $workspace = new Workspace();
+        $workspace->setCreator($creatorProxy);
+        $this->security->expects(static::once())->method('isGranted')->with('ROLE_ADMIN')->willReturn(false);
+
+        $result = $this->voter->vote($token, $workspace, ['EDIT']);
+
+        static::assertSame(VoterInterface::ACCESS_GRANTED, $result);
+    }
+
+    #[Test]
+    public function voteDeniesEditWhenCreatorIsDifferentInstanceWithDifferentId(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(42);
+
+        $creatorProxy = $this->createMock(User::class);
+        $creatorProxy->method('getId')->willReturn(99);
+
+        $token = $this->createMock(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+
+        $workspace = new Workspace();
+        $workspace->setCreator($creatorProxy);
+        $this->security->expects(static::once())->method('isGranted')->with('ROLE_ADMIN')->willReturn(false);
+
+        $result = $this->voter->vote($token, $workspace, ['EDIT']);
+
+        static::assertSame(VoterInterface::ACCESS_DENIED, $result);
+    }
 }

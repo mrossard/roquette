@@ -84,4 +84,35 @@ class EmailVerificationControllerTest extends WebTestCase
 
         $this->assertResponseRedirects('/account');
     }
+
+    #[Test]
+    public function testVerifyEmailWithValidTokenUnauthenticated(): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $this->user->setEmailVerificationToken($token);
+        $this->entityManager->flush();
+
+        // Unauthenticated request
+        $this->client->request('GET', '/verify-email/' . $token);
+
+        // Should process token and redirect to app_dashboard (path: '/')
+        $this->assertResponseRedirects('/');
+
+        $this->entityManager->refresh($this->user);
+        static::assertTrue($this->user->isEmailVerified());
+        static::assertNull($this->user->getEmailVerificationToken());
+    }
+
+    #[Test]
+    public function testVerifyEmailWithInvalidTokenUnauthenticated(): void
+    {
+        $dummyToken = str_repeat('a', 64);
+        $this->client->request('GET', '/verify-email/' . $dummyToken);
+
+        // When token is processed by controller but invalid, it redirects to /login with flash
+        $this->assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.error-alert', 'Lien de vérification invalide');
+    }
 }
+

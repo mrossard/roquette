@@ -26,6 +26,13 @@
             </div>
         {% endfor %}
 
+        {# Show flash error messages #}
+        {% for message in app.flashes('error') %}
+            <div class="error-alert">
+                {{ message|trans }}
+            </div>
+        {% endfor %}
+
         {# Show security/login errors #}
         {% if error %}
             <div class="error-alert">
