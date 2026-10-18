@@ -82,7 +82,7 @@ final readonly class LlmQueryHandler
             : null;
 
         try {
-            [$intent, $targetChannelSlug] = $this->resolveIntentAndTarget(
+            [$intent, $targetChannelSlug, $targetTool] = $this->resolveIntentAndTarget(
                 $message,
                 $channelSlug,
                 $channels,
@@ -97,6 +97,7 @@ final readonly class LlmQueryHandler
                 $channelSlug,
                 $message,
                 $personalTopic,
+                $targetTool,
             );
 
             $streamCoordinator = $this->streamCoordinator ?? new StreamResponseCoordinator($this->streamPublisher);
@@ -106,6 +107,7 @@ final readonly class LlmQueryHandler
                 $message,
                 $personalTopic,
                 $state,
+                $targetTool,
             );
 
             $streamResult = $streamCoordinator->streamAndPublish(
@@ -122,6 +124,7 @@ final readonly class LlmQueryHandler
 
             $this->logger->info('LlmQueryHandler completed', [
                 'intent' => $intent->value,
+                'targetTool' => $targetTool,
                 'channelSlug' => $channelSlug,
                 'targetChannelSlug' => $targetChannelSlug,
                 'batchCount' => $promptBundle->batchCount,
@@ -143,7 +146,7 @@ final readonly class LlmQueryHandler
 
     /**
      * @param list<\App\Entity\Channel> $channels
-     * @return array{0: AssistantIntent, 1: ?string}
+     * @return array{0: AssistantIntent, 1: ?string, 2: ?string}
      */
     private function resolveIntentAndTarget(
         LlmQueryMessage $message,
@@ -152,11 +155,17 @@ final readonly class LlmQueryHandler
         ?Workspace $workspace,
     ): array {
         if ($message->getIntent() !== null) {
-            return [$message->getIntent(), $channelSlug];
+            $tool = match ($message->getIntent()) {
+                AssistantIntent::Summarize => 'summarize_channel',
+                AssistantIntent::Poll => 'create_poll',
+                default => null,
+            };
+
+            return [$message->getIntent(), $channelSlug, $tool];
         }
 
         if (!$this->robotUserProvider->isRobotDmChannel($channelSlug)) {
-            return [AssistantIntent::Help, $channelSlug];
+            return [AssistantIntent::Help, $channelSlug, null];
         }
 
         $classification = $this->intentClassifier->classify(
@@ -167,6 +176,7 @@ final readonly class LlmQueryHandler
         );
         $intent = $classification['intent'];
         $targetChannelSlug = $classification['channelSlug'] ?? null;
+        $targetTool = $classification['targetTool'] ?? null;
 
         if ($intent === AssistantIntent::Summarize) {
             $targetChannel =
@@ -180,7 +190,7 @@ final readonly class LlmQueryHandler
             }
         }
 
-        return [$intent, $targetChannelSlug];
+        return [$intent, $targetChannelSlug, $targetTool];
     }
 
     /**
@@ -195,6 +205,7 @@ final readonly class LlmQueryHandler
         string $channelSlug,
         LlmQueryMessage $message,
         string $personalTopic,
+        ?string $targetTool = null,
     ): LlmPromptBundle {
         $currentChannel = $this->channelResolver->resolveFromList(
             $channelSlug,
@@ -206,6 +217,7 @@ final readonly class LlmQueryHandler
             $channels,
             $workspace,
             $currentChannel,
+            $targetTool,
         );
 
         $channelName = null;
@@ -247,13 +259,17 @@ final readonly class LlmQueryHandler
             }
         }
 
-        [$reformulation, $prefix] = match ($intent) {
-            AssistantIntent::Summarize => [
-                'Résumé du canal **#' . ($channelName ?? $targetChannelSlug ?? '') . '**... ⏳',
-                '**Résumé du canal #' . ($channelName ?? $targetChannelSlug ?? '') . "** :\n\n",
-            ],
-            AssistantIntent::Poll => ['Création du sondage... ⏳', ''],
-            AssistantIntent::Help => ['Traitement de la demande... ⏳', ''],
+        [$reformulation, $prefix] = match ($targetTool) {
+            'schedule_reminder' => ['Planification du rappel... ⏰', ''],
+            'search_messages' => ['Recherche dans les messages... 🔍', ''],
+            default => match ($intent) {
+                AssistantIntent::Summarize => [
+                    'Résumé du canal **#' . ($channelName ?? $targetChannelSlug ?? '') . '**... ⏳',
+                    '**Résumé du canal #' . ($channelName ?? $targetChannelSlug ?? '') . "** :\n\n",
+                ],
+                AssistantIntent::Poll => ['Création du sondage... ⏳', ''],
+                AssistantIntent::Help => ['Traitement de la demande... ⏳', ''],
+            },
         };
 
         $this->streamPublisher->publishStatus(
@@ -276,12 +292,16 @@ final readonly class LlmQueryHandler
         LlmQueryMessage $message,
         string $personalTopic,
         ToolRunState $state,
+        ?string $targetTool = null,
     ): \Generator {
         if (!$this->toolsEnabled) {
             return $this->llmService->generateTextStream($prompt, $systemPrompt);
         }
 
-        $tools = $this->toolRegistry->getOpenAiTools();
+        $tools = $targetTool !== null && $this->toolRegistry->has($targetTool)
+            ? array_filter([$this->toolRegistry->getOpenAiTool($targetTool)])
+            : $this->toolRegistry->getOpenAiTools();
+
         if ([] === $tools) {
             return $this->llmService->generateTextStream($prompt, $systemPrompt);
         }

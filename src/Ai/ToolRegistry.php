@@ -47,6 +47,26 @@ final readonly class ToolRegistry
         return $definitions;
     }
 
+    /**
+     * @return array{type: string, function: array<string, mixed>}|null
+     */
+    public function getOpenAiTool(string $name): ?array
+    {
+        $tool = $this->tools[$name] ?? null;
+        if ($tool === null) {
+            return null;
+        }
+
+        return [
+            'type' => 'function',
+            'function' => [
+                'name' => $name,
+                'description' => $tool->getDescription(),
+                'parameters' => $tool->getParametersSchema(),
+            ],
+        ];
+    }
+
     public function has(string $name): bool
     {
         return \array_key_exists($name, $this->tools);

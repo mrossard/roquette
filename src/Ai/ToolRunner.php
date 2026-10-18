@@ -23,14 +23,18 @@ use function trim;
 final readonly class ToolRunner
 {
     private PseudoToolCallParser $pseudoCallParser;
+    private ConfirmationStreamHandler $confirmationHandler;
 
     public function __construct(
         private LlmService $llmService,
         private ToolRegistry $toolRegistry,
         private ?LoggerInterface $logger = null,
         ?PseudoToolCallParser $pseudoCallParser = null,
+        ?ConfirmationStreamHandler $confirmationHandler = null,
     ) {
         $this->pseudoCallParser = $pseudoCallParser ?? new PseudoToolCallParser($toolRegistry);
+        $this->confirmationHandler =
+            $confirmationHandler ?? new ConfirmationStreamHandler($llmService, $toolRegistry, $this->pseudoCallParser);
     }
 
     /**
@@ -77,16 +81,20 @@ final readonly class ToolRunner
         );
 
         if ($confirmationPending) {
-            $confirmationPrompt = $this->buildConfirmationPrompt($prompt, $results);
-            yield from $this->llmService->generateTextStream($confirmationPrompt, $systemPrompt);
+            yield from $this->confirmationHandler->stream(
+                $prompt,
+                $results,
+                $uniqueCalls,
+            );
 
             return;
         }
 
         $executionPrompt = $this->buildToolExecutionPrompt($prompt, $results);
+        $executionSystemPrompt = $this->buildExecutionSystemPrompt();
         $producedText = false;
 
-        foreach ($this->llmService->generateTextStream($executionPrompt, $systemPrompt) as $chunk) {
+        foreach ($this->llmService->generateTextStream($executionPrompt, $executionSystemPrompt) as $chunk) {
             if ('' !== trim($chunk)) {
                 $producedText = true;
             }
@@ -140,11 +148,16 @@ final readonly class ToolRunner
     {
         $newCalls = [];
         foreach ($toolCalls as $call) {
-            $callKey = $call->getName() . ':' . json_encode($call->getArguments());
-            if (array_key_exists($callKey, $executedCalls)) {
+            $hash = md5($call->getName() . ':' . json_encode($call->getArguments()));
+            if (array_key_exists($hash, $executedCalls)) {
+                $this->logger?->info('Duplicate tool call detected, skipping', [
+                    'tool' => $call->getName(),
+                    'arguments' => $call->getArguments(),
+                ]);
                 continue;
             }
-            $executedCalls[$callKey] = true;
+
+            $executedCalls[$hash] = true;
             $newCalls[] = $call;
         }
 
@@ -178,9 +191,9 @@ final readonly class ToolRunner
                 ]);
                 $onConfirmationRequired($call->getName(), $call->getArguments());
                 $results[] = sprintf(
-                    "L'action de l'outil '%s' nécessite une confirmation de l'utilisateur.\n"
-                    . "N'appelle plus aucun outil et demande à l'utilisateur de confirmer l'action soit via le bouton de confirmation, soit en répondant simplement 'ok'.",
+                    "Action de l'outil '%s'%s en attente de confirmation.",
                     $call->getName(),
+                    $this->formatArgumentsSummary($call->getArguments()),
                 );
                 continue;
             }
@@ -202,15 +215,35 @@ final readonly class ToolRunner
     }
 
     /**
-     * @param list<string> $results
+     * @param array<string, mixed> $arguments
      */
-    private function buildConfirmationPrompt(string $originalPrompt, array $results): string
+    private function formatArgumentsSummary(array $arguments): string
+    {
+        $argPairs = [];
+        foreach ($arguments as $k => $v) {
+            if (!is_scalar($v) && !is_array($v)) {
+                continue;
+            }
+            $valStr = is_array($v) ? implode(', ', array_map(strval(...), $v)) : (string) $v;
+            $argPairs[] = sprintf('%s: "%s"', $k, $valStr);
+        }
+
+        if ($argPairs === []) {
+            return '';
+        }
+
+        return ' avec les paramètres (' . implode(', ', $argPairs) . ')';
+    }
+
+    private function buildExecutionSystemPrompt(): string
     {
         return (
-            "Une action demandée nécessite une confirmation de l'utilisateur :\n"
-            . implode("\n", $results)
-            . "\n\nRéponds maintenant brièvement à l'utilisateur : explique l'action demandée et demande-lui de la confirmer (via le bouton ou en répondant simplement 'ok'). N'appelle aucun outil.\n"
-            . $originalPrompt
+            "Tu es 'Assistant Roquette', un assistant virtuel d'aide dédié à l'application Roquette.\n"
+            . "Les actions et outils demandés par l'utilisateur ont déjà été exécutés avec succès.\n"
+            . "Rédige une réponse claire, naturelle et utile en français à l'utilisateur en t'appuyant sur les résultats fournis.\n"
+            . "RÈGLES ABSOLUES :\n"
+            . "- Ne tente plus d'appeler d'outils, ne génère aucun JSON, aucun bloc de code d'outil.\n"
+            . "- Réponds directement à l'utilisateur de manière amicale et concise."
         );
     }
 
@@ -222,8 +255,9 @@ final readonly class ToolRunner
         return (
             "Résultats des outils exécutés :\n"
             . implode("\n", $results)
-            . "\n\nRéponds maintenant à l'utilisateur pour satisfaire sa demande en t'appuyant sur les résultats ci-dessus :\n"
+            . "\n\nDemande de l'utilisateur :\n"
             . $originalPrompt
+            . "\n\nRéponds à l'utilisateur pour satisfaire sa demande en t'appuyant sur les résultats ci-dessus."
         );
     }
 }

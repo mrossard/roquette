@@ -76,6 +76,30 @@ final class IntentClassifierTest extends TestCase
         $llm->expects($this->never())->method('generateText');
     }
 
+    public function testKeywordFastPathScheduleReminder(): void
+    {
+        [$classifier, $llm] = $this->makeClassifier();
+
+        $result = $classifier->classify('Rappelle-moi de prendre mes clés', [], 'general');
+
+        static::assertSame(AssistantIntent::Help, $result['intent']);
+        static::assertSame('schedule_reminder', $result['targetTool']);
+        static::assertNull($result['channelSlug']);
+        $llm->expects($this->never())->method('generateText');
+    }
+
+    public function testKeywordFastPathSearchMessages(): void
+    {
+        [$classifier, $llm] = $this->makeClassifier();
+
+        $result = $classifier->classify('Cherche les messages de Paul sur le bug', [], 'general');
+
+        static::assertSame(AssistantIntent::Help, $result['intent']);
+        static::assertSame('search_messages', $result['targetTool']);
+        static::assertNull($result['channelSlug']);
+        $llm->expects($this->never())->method('generateText');
+    }
+
     public function testLlmClassificationParsedAndValidated(): void
     {
         [$classifier] = $this->makeClassifier('{"intent":"help","channelSlug":null}');
@@ -113,5 +137,107 @@ final class IntentClassifierTest extends TestCase
         $result = $classifier->classify('Question bizarre', [], 'general');
 
         static::assertSame(AssistantIntent::Help, $result['intent']);
+    }
+
+    public function testKevClassifierUsedWhenEnabled(): void
+    {
+        $llm = $this->createMock(LlmService::class);
+        $llm->expects($this->never())->method('generateText');
+
+        $kevClassifier = $this->createMock(\App\Ai\KevIntentClassifier::class);
+        $kevClassifier
+            ->expects($this->once())
+            ->method('classify')
+            ->willReturn([
+                'intent' => AssistantIntent::Summarize,
+                'channelSlug' => 'dev',
+                'targetTool' => 'summarize_channel',
+            ]);
+
+        $classifier = new IntentClassifier(
+            new LlmIntentClassifier($llm, $this->createMock(LoggerInterface::class)),
+            new RobotUserProvider($this->createMock(UserRepository::class)),
+            kevClassifier: $kevClassifier,
+            kevEnabled: true,
+        );
+
+        $channels = [$this->makeChannel('Développement', 'dev')];
+        $result = $classifier->classify('peux-tu analyser dev ?', $channels, 'general');
+
+        static::assertSame(AssistantIntent::Summarize, $result['intent']);
+        static::assertSame('dev', $result['channelSlug']);
+        static::assertSame('summarize_channel', $result['targetTool']);
+    }
+
+    public function testKevClassifierRoutesReminderTool(): void
+    {
+        $llm = $this->createMock(LlmService::class);
+        $llm->expects($this->never())->method('generateText');
+
+        $kevClassifier = $this->createMock(\App\Ai\KevIntentClassifier::class);
+        $kevClassifier
+            ->expects($this->once())
+            ->method('classify')
+            ->willReturn([
+                'intent' => AssistantIntent::Help,
+                'channelSlug' => null,
+                'targetTool' => 'schedule_reminder',
+            ]);
+
+        $classifier = new IntentClassifier(
+            new LlmIntentClassifier($llm, $this->createMock(LoggerInterface::class)),
+            new RobotUserProvider($this->createMock(UserRepository::class)),
+            kevClassifier: $kevClassifier,
+            kevEnabled: true,
+        );
+
+        $result = $classifier->classify('peux-tu me notifier dans 5 minutes ?', [], 'general');
+
+        static::assertSame(AssistantIntent::Help, $result['intent']);
+        static::assertSame('schedule_reminder', $result['targetTool']);
+        static::assertNull($result['channelSlug']);
+    }
+
+    public function testKevClassifierFallsBackToLlmWhenNullReturned(): void
+    {
+        $llm = $this->createMock(LlmService::class);
+        $llm->expects($this->once())->method('generateText')->willReturn('{"intent":"sondage","channelSlug":null}');
+
+        $kevClassifier = $this->createMock(\App\Ai\KevIntentClassifier::class);
+        $kevClassifier->expects($this->once())->method('classify')->willReturn(null);
+
+        $classifier = new IntentClassifier(
+            new LlmIntentClassifier($llm, $this->createMock(LoggerInterface::class)),
+            new RobotUserProvider($this->createMock(UserRepository::class)),
+            kevClassifier: $kevClassifier,
+            kevEnabled: true,
+        );
+
+        $result = $classifier->classify('Organisons une réunion', [], 'general');
+
+        static::assertSame(AssistantIntent::Poll, $result['intent']);
+        static::assertNull($result['channelSlug']);
+    }
+
+    public function testKeywordFastPathStillBypassesKevWhenEnabled(): void
+    {
+        $llm = $this->createMock(LlmService::class);
+        $llm->expects($this->never())->method('generateText');
+
+        $kevClassifier = $this->createMock(\App\Ai\KevIntentClassifier::class);
+        $kevClassifier->expects($this->never())->method('classify');
+
+        $classifier = new IntentClassifier(
+            new LlmIntentClassifier($llm, $this->createMock(LoggerInterface::class)),
+            new RobotUserProvider($this->createMock(UserRepository::class)),
+            kevClassifier: $kevClassifier,
+            kevEnabled: true,
+        );
+
+        $channels = [$this->makeChannel('général', 'general')];
+        $result = $classifier->classify('Résume le canal général', $channels, 'dm-robot-roquette-mrossard');
+
+        static::assertSame(AssistantIntent::Summarize, $result['intent']);
+        static::assertSame('general', $result['channelSlug']);
     }
 }

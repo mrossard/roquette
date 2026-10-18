@@ -36,7 +36,18 @@ final readonly class HelpPromptBuilder
         array $channels,
         ?Workspace $currentWorkspace = null,
         ?Channel $currentChannel = null,
+        ?string $targetTool = null,
     ): array {
+        if ($targetTool !== null) {
+            return $this->buildTargetedToolPrompts(
+                $question,
+                $targetTool,
+                $channels,
+                $currentWorkspace,
+                $currentChannel,
+            );
+        }
+
         $context = $this->documentContextBuilder->buildContext($question);
 
         $channelList = array_map(static fn($c) => sprintf(
@@ -148,5 +159,76 @@ final readonly class HelpPromptBuilder
             . "\n\n---\n\n"
             . $prompt
         );
+    }
+
+    /**
+     * Builds a compact, tool-focused prompt when the intended tool has already been determined (e.g. via Kev).
+     * Skips document RAG vector search to minimize token usage and latency.
+     *
+     * @param list<Channel> $channels
+     * @return array{0: string, 1: string}
+     */
+    public function buildTargetedToolPrompts(
+        string $question,
+        string $targetTool,
+        array $channels,
+        ?Workspace $currentWorkspace = null,
+        ?Channel $currentChannel = null,
+    ): array {
+        $channelList = array_map(static fn($c) => sprintf(
+            '- Nom: "%s", Slug: "%s", Workspace: "%s"',
+            $c->getName(),
+            $c->getSlug(),
+            $c->getWorkspace()?->getName() ?? 'Hors workspace',
+        ), $channels);
+
+        $currentWorkspaceName = $currentWorkspace?->getName();
+        $currentWorkspaceHint = $currentWorkspaceName !== null
+            ? "Tu es actuellement dans le workspace \"{$currentWorkspaceName}\". "
+            : '';
+
+        $currentChannelHint = $currentChannel !== null
+            ? "CANAL ACTUEL : L'utilisateur est actuellement dans le canal \"{$currentChannel->getName()}\" (Slug: \"{$currentChannel->getSlug()}\"). Quand il fait référence à \"ce canal\", \"ici\" ou ne précise pas de canal, cible le canal \"{$currentChannel->getSlug()}\".\n"
+            : '';
+
+        $now = new \DateTimeImmutable();
+
+        $specificRules = match ($targetTool) {
+            'schedule_reminder' => "RÈGLES IMPÉRATIVES POUR 'schedule_reminder' :\n"
+                . "- Dans 'reminderText', extrais EXCLUSIVEMENT l'action ou le sujet brut de la tâche (ex: pour 'Rappelle-moi de finir mon verre dans 2 minutes', extrais 'Finir mon verre').\n"
+                . "- Ne mets JAMAIS les mots 'Rappel', 'Rappelle-moi', ni le délai/durée (ex: 'dans 2 minutes') dans le champ 'reminderText'.\n"
+                . "- Calcule 'delayMinutes' uniquement à partir de l'heure courante fournie ci-dessus : si l'utilisateur donne une heure absolue (ex: 'à 11h10'), fais la différence entre cette heure et l'heure actuelle ; s'il donne un délai (ex: 'dans 2 minutes'), utilise ce délai tel quel.\n"
+                . "- Pour un rappel personnel, utilise 'channelSlug': 'assistant'.\n",
+            'create_poll' => "RÈGLES IMPÉRATIVES POUR 'create_poll' :\n"
+                . "- Ne mets JAMAIS les choix de réponse dans le champ 'question'. La 'question' doit être uniquement l'intitulé (ex: 'Quel est votre choix ?').\n"
+                . "- Extraie TOUJOURS chaque alternative ou choix de réponse sous forme d'éléments séparés dans le tableau 'options' (ex: pour 'A, B ou C? Voire D?', extrais options: ['A', 'B', 'C', 'D']).\n"
+                . "- Si l'utilisateur mentionne 'plusieurs choix', 'choix multiples', 'plusieurs réponses' ou équivalent, passe impérativement 'allowMultiple' à true (sinon false).\n"
+                . "- Ne laisse JAMAIS le tableau 'options' vide ou avec une seule option.\n",
+            'summarize_channel' => "RÈGLES POUR 'summarize_channel' :\n"
+                . "- Le paramètre 'channelSlug' doit être le Slug exact du canal visé.\n",
+            'search_messages' => "RÈGLES POUR 'search_messages' :\n"
+                . "- Extraie les mots-clés de recherche dans 'query'.\n",
+            default => '',
+        };
+
+        $systemPrompt =
+            "Tu es 'Assistant Roquette', un assistant virtuel d'aide dédié à l'application Roquette.\n"
+            . "La date et l'heure actuelles sont : "
+            . $now->format('d/m/Y H:i')
+            . ".\n"
+            . $currentChannelHint
+            . "L'utilisateur souhaite exécuter l'action correspondant à l'outil '{$targetTool}'.\n"
+            . "DIRECTIVES SUR LES OUTILS :\n"
+            . "- Pour exécuter cette action, effectue un appel d'outil natif (tool call) avec les arguments extraits de la demande et de l'historique.\n"
+            . "- Ne génère JAMAIS de JSON brut, d'objet JSON, ni de bloc de code dans ton message texte pour appeler un outil.\n"
+            . "- S'il manque une information essentielle pour exécuter l'outil (par exemple le délai ou le sujet), réponds en français naturel et poli à l'utilisateur pour lui demander la précision nécessaire.\n"
+            . "POUR TOUS LES OUTILS, le paramètre 'channelSlug' doit TOUJOURS être le Slug exact d'un canal de la liste ci-dessous.\n\n"
+            . $specificRules
+            . "\nListe des canaux existants :\n"
+            . implode("\n", $channelList)
+            . "\n\n"
+            . $currentWorkspaceHint;
+
+        return [$question, $systemPrompt];
     }
 }

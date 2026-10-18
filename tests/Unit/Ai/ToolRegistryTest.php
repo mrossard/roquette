@@ -23,6 +23,17 @@ class ToolRegistryTest extends TestCase
         static::assertSame(['channelSlug'], $tools[0]['function']['parameters']['required']);
     }
 
+    public function testGetOpenAiToolReturnsSingleDefinitionOrNull(): void
+    {
+        $registry = new ToolRegistry([new FakeTool()]);
+
+        $tool = $registry->getOpenAiTool('fake_tool');
+        static::assertNotNull($tool);
+        static::assertSame('fake_tool', $tool['function']['name']);
+
+        static::assertNull($registry->getOpenAiTool('non_existent'));
+    }
+
     public function testExecuteInvokesToolAndInjectsAuthorUserId(): void
     {
         $tool = new FakeTool();

@@ -70,6 +70,36 @@ class HelpPromptBuilderTest extends TestCase
         static::assertStringContainsString('create_poll', $systemPrompt);
     }
 
+    public function testBuildDefaultPromptsWithTargetToolSkipsRag(): void
+    {
+        $metadata = new Metadata(['_title' => 'Doc', '_text' => 'Doc text should not appear']);
+        $doc = new TextDocument('doc-1', 'Doc text should not appear', $metadata);
+
+        $docBuilder = $this->createDocumentContextBuilder([$doc]);
+
+        $channelRepo = $this->createStub(ChannelRepository::class);
+        $messageRepo = $this->createStub(MessageRepository::class);
+
+        $builder = new HelpPromptBuilder($docBuilder, $channelRepo, $messageRepo, 10);
+
+        $channel = new Channel();
+        $channel->setName('Général');
+        $channel->setSlug('general');
+
+        [$prompt, $systemPrompt] = $builder->buildDefaultPrompts(
+            'Rappelle moi de sortir le chien',
+            [$channel],
+            null,
+            $channel,
+            targetTool: 'schedule_reminder',
+        );
+
+        static::assertSame('Rappelle moi de sortir le chien', $prompt);
+        static::assertStringContainsString('schedule_reminder', $systemPrompt);
+        static::assertStringContainsString('RÈGLES IMPÉRATIVES POUR \'schedule_reminder\'', $systemPrompt);
+        static::assertStringNotContainsString('Doc text should not appear', $systemPrompt);
+    }
+
     public function testAddConversationContext(): void
     {
         $docBuilder = $this->createDocumentContextBuilder();

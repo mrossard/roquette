@@ -15,6 +15,10 @@ services:
       MERCURE_COOKIE_NAME: ${MERCURE_COOKIE_NAME:-__Secure-mercure_access_token}
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
+      KEV_ENABLED: ${KEV_ENABLED:-false}
+      KEV_ENDPOINT: ${KEV_ENDPOINT:-http://ollaya:11435}
+      KEV_MODEL: ${KEV_MODEL:-kev:0.8b}
+      KEV_TIMEOUT: ${KEV_TIMEOUT:-30.0}
     depends_on:
       database:
         condition: service_healthy
@@ -99,6 +103,22 @@ services:
     depends_on:
       - ollama
 
+  ollaya:
+    image: ghcr.io/ollaya-dev/ollaya:latest
+    restart: unless-stopped
+    ports:
+      - "11435:11435"
+    environment:
+      OLLAYA_KEEP_ALIVE: -1
+    volumes:
+      - ollaya_data:/home/ollaya/.ollaya
+
+  ollaya-pull-model:
+    image: curlimages/curl:latest
+    entrypoint: [ "sh", "-c", "until curl -s http://ollaya:11435/health > /dev/null || curl -s http://ollaya:11435/api/tags > /dev/null; do sleep 1; done; curl -X POST http://ollaya:11435/api/pull -d '{\"model\": \"kev:0.8b\"}' && curl -s -X POST http://ollaya:11435/v1/systemone -H 'Content-Type: application/json' -d '{\"model\": \"kev:0.8b\", \"state\": \"warmup\", \"questions\": {\"warmup\": {\"type\": \"choice\", \"criteria\": {\"a\": \"a\", \"b\": \"b\"}}}}'" ]
+    depends_on:
+      - ollaya
+
 volumes:
   caddy_data:
   caddy_config:
@@ -108,3 +128,4 @@ volumes:
   garage_data:
   ollama_data:
   redis_data:
+  ollaya_data:

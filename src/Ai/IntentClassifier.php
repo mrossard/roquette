@@ -7,24 +7,31 @@ namespace App\Ai;
 use App\Entity\Channel;
 use App\Entity\Workspace;
 use App\Service\RobotUserProvider;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Classifies a user request into an assistant intent (help / resumer / sondage)
  * and extracts the target channel slug when relevant.
  *
  * Uses a keyword fast-path first to avoid an LLM round-trip on unambiguous
- * requests, then falls back to LlmIntentClassifier for the rest.
+ * requests, then uses KevIntentClassifier if enabled, and falls back to
+ * LlmIntentClassifier.
  */
 final readonly class IntentClassifier
 {
     public function __construct(
         private LlmIntentClassifier $llmClassifier,
         private RobotUserProvider $robotUserProvider,
+        private ?KevIntentClassifier $kevClassifier = null,
+        #[Autowire(env: 'bool:KEV_ENABLED')]
+        private bool $kevEnabled = false,
+        private ?LoggerInterface $logger = null,
     ) {}
 
     /**
      * @param list<Channel> $channels
-     * @return array{intent: AssistantIntent, channelSlug: string|null}
+     * @return array{intent: AssistantIntent, channelSlug: string|null, targetTool: string|null}
      */
     public function classify(
         string $question,
@@ -32,24 +39,63 @@ final readonly class IntentClassifier
         string $currentChannelSlug,
         ?Workspace $currentWorkspace = null,
     ): array {
-        $keywordIntent = $this->classifyByKeywords($question);
-        if ($keywordIntent !== null) {
-            $channelSlug = $keywordIntent === AssistantIntent::Summarize
+        $keywordMatch = $this->classifyByKeywords($question);
+        if ($keywordMatch !== null) {
+            $intent = $keywordMatch['intent'];
+            $targetTool = $keywordMatch['targetTool'];
+            $channelSlug = $intent === AssistantIntent::Summarize
                 ? $this->extractChannelSlug($question, $channels, $currentChannelSlug)
                 : null;
 
-            return ['intent' => $keywordIntent, 'channelSlug' => $channelSlug];
+            $this->logger?->info('IntentClassifier: request decided via keyword fast-path', [
+                'question' => $question,
+                'intent' => $intent->value,
+                'channelSlug' => $channelSlug,
+                'targetTool' => $targetTool,
+            ]);
+
+            return [
+                'intent' => $intent,
+                'channelSlug' => $channelSlug,
+                'targetTool' => $targetTool,
+            ];
         }
 
-        return (
-            $this->llmClassifier->classify($question, $channels, $currentChannelSlug, $currentWorkspace) ?? [
-                'intent' => AssistantIntent::Help,
-                'channelSlug' => null,
-            ]
-        );
+        if ($this->kevEnabled && $this->kevClassifier !== null) {
+            $kevResult = $this->kevClassifier->classify($question, $channels, $currentChannelSlug, $currentWorkspace);
+            if ($kevResult !== null) {
+                if ($kevResult['intent'] === AssistantIntent::Summarize && $kevResult['channelSlug'] === null) {
+                    $kevResult['channelSlug'] = $this->extractChannelSlug($question, $channels, $currentChannelSlug);
+                }
+
+                $this->logger?->info('IntentClassifier: request decided via Kev', [
+                    'question' => $question,
+                    'intent' => $kevResult['intent']->value,
+                    'channelSlug' => $kevResult['channelSlug'],
+                    'targetTool' => $kevResult['targetTool'] ?? null,
+                ]);
+
+                return $kevResult;
+            }
+
+            $this->logger?->info(
+                'IntentClassifier: Kev classification returned null or below threshold, falling back to LLM.',
+            );
+        }
+
+        $llmResult = $this->llmClassifier->classify($question, $channels, $currentChannelSlug, $currentWorkspace);
+
+        return [
+            'intent' => $llmResult['intent'] ?? AssistantIntent::Help,
+            'channelSlug' => $llmResult['channelSlug'] ?? null,
+            'targetTool' => null,
+        ];
     }
 
-    private function classifyByKeywords(string $question): ?AssistantIntent
+    /**
+     * @return array{intent: AssistantIntent, targetTool: string|null}|null
+     */
+    private function classifyByKeywords(string $question): ?array
     {
         $normalized = mb_strtolower($question);
 
@@ -59,7 +105,7 @@ final readonly class IntentClassifier
                 $normalized,
             ) === 1
         ) {
-            return AssistantIntent::Summarize;
+            return ['intent' => AssistantIntent::Summarize, 'targetTool' => 'summarize_channel'];
         }
 
         if (
@@ -68,7 +114,25 @@ final readonly class IntentClassifier
                 $normalized,
             ) === 1
         ) {
-            return AssistantIntent::Poll;
+            return ['intent' => AssistantIntent::Poll, 'targetTool' => 'create_poll'];
+        }
+
+        if (
+            preg_match(
+                '/\b(?:rappelle[- ]moi|alerte[- ]moi|minuteur\s+de)\b|\brappel\s*:|\b(?:programme|programmer|mets|mettre|cr[ée]e|cr[ée]er|planifie|planifier).{0,15}rappel\b/iu',
+                $normalized,
+            ) === 1
+        ) {
+            return ['intent' => AssistantIntent::Help, 'targetTool' => 'schedule_reminder'];
+        }
+
+        if (
+            preg_match(
+                '/\b(?:cherche|recherche|retrouve|trouve).{0,25}(?:messages?|discussions?|fichiers?|liens?|posts?)\b|\b(?:cherche|recherche|retrouve).{0,20}(?:dans\s+l\'historique|dans\s+les\s+salons|dans\s+les\s+canaux)\b|\bo[uù]\s+(?:a-t-on|est-ce\s+qu\'on\s+a)\s+parl[ée]\s+de\b/iu',
+                $normalized,
+            ) === 1
+        ) {
+            return ['intent' => AssistantIntent::Help, 'targetTool' => 'search_messages'];
         }
 
         return null;

@@ -258,4 +258,146 @@ class ToolRunnerTest extends TestCase
         static::assertSame(['Voici le résumé du COMEX précédent.'], $chunks);
         static::assertSame('search_messages', $executed[0][0]);
     }
+
+    public function testConfirmationRequiredToolInterceptsJsonOutputAndFallsBackToPoliteText(): void
+    {
+        $llmService = $this->createMock(LlmService::class);
+        $tool = new class implements \App\Ai\Tool\AiToolInterface {
+            public function getName(): string
+            {
+                return 'schedule_reminder';
+            }
+
+            public function getDescription(): string
+            {
+                return 'Schedule';
+            }
+
+            public function getParametersSchema(): array
+            {
+                return [];
+            }
+
+            public function requiresConfirmation(): bool
+            {
+                return true;
+            }
+
+            public function __invoke(): string
+            {
+                return '';
+            }
+        };
+
+        $llmService
+            ->expects($this->once())
+            ->method('generateStreamWithTools')
+            ->willReturn(
+                (static function () {
+                    yield new ToolCallComplete([
+                        new ToolCall('1', 'schedule_reminder', [
+                            'channelSlug' => 'assistant',
+                            'reminderText' => 'Se coucher',
+                            'delayMinutes' => 120,
+                        ]),
+                    ]);
+                })(),
+            );
+
+        // Simulate the LLM outputting raw JSON instead of natural language during confirmation
+        $llmService
+            ->expects($this->once())
+            ->method('generateTextStream')
+            ->willReturn(
+                (static function () {
+                    yield "{\n  \"name\": \"schedule_reminder\",\n  \"arguments\": {\n    \"reminderText\": \"Se coucher\",\n    \"delayMinutes\": 120\n  }\n}";
+                })(),
+            );
+
+        $runner = new ToolRunner($llmService, new ToolRegistry([$tool]));
+        $chunks = iterator_to_array($runner->streamResponse(
+            prompt: 'dans 2 heures',
+            systemPrompt: 'sys',
+            tools: [],
+            onConfirmationRequired: static function (): void {},
+        ));
+
+        static::assertCount(1, $chunks);
+        static::assertSame(
+            "J'ai préparé votre rappel pour « Se coucher » dans 120 minutes. Souhaitez-vous le confirmer ?",
+            $chunks[0],
+        );
+    }
+
+    public function testConfirmationUsesDedicatedConfirmationSystemPrompt(): void
+    {
+        $llmService = $this->createMock(LlmService::class);
+        $tool = new ConfirmationFakeTool();
+
+        $llmService
+            ->expects($this->once())
+            ->method('generateStreamWithTools')
+            ->willReturn(
+                (static function () {
+                    yield new ToolCallComplete([new ToolCall('1', 'confirm_tool', ['channelSlug' => 'general'])]);
+                })(),
+            );
+
+        $capturedSystemPrompt = null;
+        $llmService
+            ->expects($this->once())
+            ->method('generateTextStream')
+            ->willReturnCallback(static function (string $prompt, ?string $systemPrompt) use (&$capturedSystemPrompt): \Generator {
+                $capturedSystemPrompt = $systemPrompt;
+                yield 'Veuillez confirmer.';
+            });
+
+        $runner = new ToolRunner($llmService, new ToolRegistry([$tool]));
+        iterator_to_array($runner->streamResponse(
+            prompt: 'Question',
+            systemPrompt: 'Original targeted system prompt that commanded tool calls',
+            tools: [],
+            onConfirmationRequired: static function (): void {},
+        ));
+
+        static::assertNotNull($capturedSystemPrompt);
+        static::assertStringNotContainsString('Original targeted system prompt', $capturedSystemPrompt);
+        static::assertStringContainsString('en attente de confirmation', $capturedSystemPrompt);
+        static::assertStringContainsString('Ne génère JAMAIS d\'appel d\'outil', $capturedSystemPrompt);
+    }
+
+    public function testExecutionUsesDedicatedExecutionSystemPrompt(): void
+    {
+        $llmService = $this->createMock(LlmService::class);
+        $tool = new FakeTool();
+
+        $llmService
+            ->expects($this->once())
+            ->method('generateStreamWithTools')
+            ->willReturn(
+                (static function () {
+                    yield new ToolCallComplete([new ToolCall('1', 'fake_tool', ['channelSlug' => 'general'])]);
+                })(),
+            );
+
+        $capturedSystemPrompt = null;
+        $llmService
+            ->expects($this->once())
+            ->method('generateTextStream')
+            ->willReturnCallback(static function (string $prompt, ?string $systemPrompt) use (&$capturedSystemPrompt): \Generator {
+                $capturedSystemPrompt = $systemPrompt;
+                yield 'Voici le résultat.';
+            });
+
+        $runner = new ToolRunner($llmService, new ToolRegistry([$tool]));
+        iterator_to_array($runner->streamResponse(
+            prompt: 'Question',
+            systemPrompt: 'Original targeted system prompt that commanded tool calls',
+            tools: [],
+        ));
+
+        static::assertNotNull($capturedSystemPrompt);
+        static::assertStringNotContainsString('Original targeted system prompt', $capturedSystemPrompt);
+        static::assertStringContainsString('exécutés avec succès', $capturedSystemPrompt);
+    }
 }

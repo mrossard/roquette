@@ -54,7 +54,7 @@ class LlmQueryHandlerTest extends TestCase
             llmService: $deps['llmService'],
             logger: $deps['logger'],
             channelResolver: $collaborators['channelResolver'],
-            intentClassifier: $collaborators['intentClassifier'],
+            intentClassifier: $deps['intentClassifier'] ?? $collaborators['intentClassifier'],
             summaryBuilder: $collaborators['summaryBuilder'],
             helpPromptBuilder: $collaborators['helpPromptBuilder'],
             batchSummarizer: $collaborators['batchSummarizer'],
@@ -599,5 +599,86 @@ class LlmQueryHandlerTest extends TestCase
             new ChannelResolver($channelRepository, $this->createStub(\App\Repository\WorkspaceRepository::class)),
             $accessService,
         );
+    }
+
+    public function testHandlerPassesOnlyTargetedToolWhenResolved(): void
+    {
+        $user = new User();
+        $user->setUsername('test_user');
+
+        $llmService = $this->createMock(LlmService::class);
+        $llmService
+            ->expects($this->once())
+            ->method('generateStreamWithTools')
+            ->with(
+                static::anything(),
+                static::anything(),
+                static::callback(
+                    static fn(array $tools): bool => count($tools) === 1
+                        && ($tools[0]['function']['name'] ?? '') === 'schedule_reminder',
+                ),
+            )
+            ->willReturnCallback(static function () {
+                yield new \Symfony\AI\Platform\Result\Stream\Delta\TextDelta('Ok');
+            });
+
+        $reminderTool = $this->createMock(\App\Ai\Tool\AiToolInterface::class);
+        $reminderTool->method('getName')->willReturn('schedule_reminder');
+        $reminderTool->method('getDescription')->willReturn('Rappels');
+        $reminderTool->method('getParametersSchema')->willReturn(['type' => 'object']);
+
+        $searchTool = $this->createMock(\App\Ai\Tool\AiToolInterface::class);
+        $searchTool->method('getName')->willReturn('search_messages');
+        $searchTool->method('getDescription')->willReturn('Recherche');
+        $searchTool->method('getParametersSchema')->willReturn(['type' => 'object']);
+
+        $toolRegistry = new ToolRegistry([$reminderTool, $searchTool]);
+        $toolRunner = new ToolRunner($llmService, $toolRegistry);
+
+        $kevClassifier = $this->createMock(\App\Ai\KevIntentClassifier::class);
+        $kevClassifier
+            ->method('classify')
+            ->willReturn([
+                'intent' => \App\Ai\AssistantIntent::Help,
+                'channelSlug' => null,
+                'targetTool' => 'schedule_reminder',
+            ]);
+
+        $robotUserProvider = $this->createMock(\App\Service\RobotUserProvider::class);
+        $robotUserProvider->method('isRobotDmChannel')->willReturn(true);
+
+        $intentClassifier = new IntentClassifier(
+            new \App\Ai\LlmIntentClassifier($llmService, new \Psr\Log\NullLogger()),
+            $robotUserProvider,
+            kevClassifier: $kevClassifier,
+            kevEnabled: true,
+        );
+
+        $dmChannel = new \App\Entity\Channel();
+        $dmChannel->setName('dm-robot-roquette-test_user');
+        $dmChannel->setSlug('dm-' . User::ROBOT_USERNAME . '-test_user');
+
+        $channelRepo = $this->createMock(\App\Repository\ChannelRepository::class);
+        $channelRepo->method('findAllForUser')->willReturn([$dmChannel]);
+
+        $userRepo = $this->createMock(UserRepository::class);
+        $userRepo->expects($this->once())->method('find')->with(42)->willReturn($user);
+
+        $hub = $this->createMock(HubInterface::class);
+
+        [$handler] = $this->buildHandler([
+            'userRepository' => $userRepo,
+            'channelRepository' => $channelRepo,
+            'llmService' => $llmService,
+            'toolRegistry' => $toolRegistry,
+            'toolRunner' => $toolRunner,
+            'intentClassifier' => $intentClassifier,
+            'robotUserProvider' => $robotUserProvider,
+            'hub' => $hub,
+            'toolsEnabled' => true,
+        ]);
+
+        $message = new LlmQueryMessage('rappelle moi de tester', 42, (string) $dmChannel->getSlug(), 'help-123');
+        $handler($message);
     }
 }
