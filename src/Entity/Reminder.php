@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: '`reminder`')]
 #[ORM\Index(name: 'idx_reminder_scheduled_at', columns: ['scheduled_at'])]
 #[ORM\Index(name: 'idx_reminder_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_reminder_user_id', columns: ['user_id'])]
 class Reminder
 {
     #[ORM\Id]

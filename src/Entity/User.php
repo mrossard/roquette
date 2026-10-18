@@ -24,6 +24,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\UniqueConstraint(name: 'UNIQ_USER_SLUG', fields: ['slug'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_USER_OAUTH', fields: ['oauthId', 'oauthProvider'])]
 #[ORM\Index(name: 'idx_user_last_active', columns: ['last_active_at'])]
+#[ORM\Index(name: 'idx_user_email_verification_token', columns: ['email_verification_token'])]
 #[UniqueEntity(fields: ['username'], message: 'Ce nom d\'utilisateur est déjà pris.')]
 #[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
 #[UniqueEntity(fields: ['slug'], errorPath: 'username', message: 'Ce nom d\'utilisateur est déjà pris.')]

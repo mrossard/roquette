@@ -24,7 +24,7 @@ framework:
             limit: 60
             rate: { interval: '1 minute', amount: 20 }
 
-        # Rate limiter for incoming webhook posts (per token)
+        # Rate limiter for incoming webhook posts (per IP)
         webhook_api:
             policy: 'token_bucket'
             limit: 30

@@ -38,7 +38,8 @@ final class WebhookController extends AbstractController
             $token = $headerToken;
         }
 
-        $limiter = $webhookApiLimiter->create($token);
+        $clientIp = $request->getClientIp() ?? '127.0.0.1';
+        $limiter = $webhookApiLimiter->create($clientIp);
         if (false === $limiter->consume(1)->isAccepted()) {
             return new JsonResponse(['error' => 'Too many requests'], Response::HTTP_TOO_MANY_REQUESTS);
         }

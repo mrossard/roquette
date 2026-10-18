@@ -261,4 +261,30 @@ class WebhookControllerTest extends WebTestCase
 
         static::assertSame(404, $this->client->getResponse()->getStatusCode());
     }
+
+    #[Test]
+    public function testIncomingWebhookRateLimitExceeded(): void
+    {
+        $limiterFactory = static::getContainer()->get('limiter.webhook_api');
+        $ip = '198.51.100.99';
+        $limiter = $limiterFactory->create($ip);
+        // Consume all allowed tokens in test environment (limit is 1000)
+        $limiter->consume(1000);
+
+        $this->client->getCookieJar()->clear();
+
+        $this->client->request(
+            'POST',
+            '/api/webhooks/incoming/random-attacker-token',
+            [],
+            [],
+            ['REMOTE_ADDR' => $ip, 'CONTENT_TYPE' => 'application/json'],
+            json_encode(['text' => 'Flooding attempt']),
+        );
+
+        static::assertSame(429, $this->client->getResponse()->getStatusCode());
+        $content = json_decode($this->client->getResponse()->getContent(), true);
+        static::assertIsArray($content);
+        static::assertSame('Too many requests', $content['error']);
+    }
 }

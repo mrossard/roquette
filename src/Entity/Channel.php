@@ -14,6 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: '`channel`')]
 #[ORM\Index(name: 'idx_channel_is_private', columns: ['is_private'])]
 #[ORM\Index(name: 'idx_channel_is_dm', columns: ['is_dm'])]
+#[ORM\Index(name: 'idx_channel_workspace_id', columns: ['workspace_id'])]
 class Channel
 {
     #[ORM\Id]

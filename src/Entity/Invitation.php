@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: InvitationRepository::class)]
 #[ORM\Table(name: '`invitation`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_INVITATION_CHANNEL_INVITEE', columns: ['channel_id', 'invitee_id'])]
+#[ORM\Index(name: 'idx_invitation_invitee_id', columns: ['invitee_id'])]
 class Invitation
 {
     #[ORM\Id]

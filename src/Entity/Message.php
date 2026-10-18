@@ -23,6 +23,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(name: 'idx_message_content_fts', columns: ['content_tsvector'])]
 #[ORM\Index(name: 'idx_message_kanban_column', columns: ['kanban_column_id'])]
 #[ORM\Index(name: 'idx_message_assigned_to', columns: ['assigned_to_id'])]
+#[ORM\Index(name: 'idx_message_parent_message_id', columns: ['parent_message_id'])]
+#[ORM\Index(name: 'idx_message_moderation_status', columns: ['moderation_status'])]
 class Message
 {
     #[ORM\Id]

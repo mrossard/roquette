@@ -12,6 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: '`reaction`')]
 #[ORM\UniqueConstraint(name: 'uniq_message_user_emoji', columns: ['message_id', 'user_id', 'emoji'])]
 #[ORM\Index(name: 'idx_reaction_message_id', columns: ['message_id'])]
+#[ORM\Index(name: 'idx_reaction_user_id', columns: ['user_id'])]
 class Reaction
 {
     #[ORM\Id]
