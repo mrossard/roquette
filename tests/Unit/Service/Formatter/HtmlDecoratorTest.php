@@ -65,7 +65,20 @@ class HtmlDecoratorTest extends TestCase
         $decorated = $decorator->decorate($html);
 
         static::assertStringContainsString('class="message-inline-image"', $decorated);
-        static::assertStringContainsString('openLightbox(this.src, \'Photo de vacances\')', $decorated);
+        static::assertStringContainsString('onclick="openExternalImageLightbox(this.src)"', $decorated);
+        static::assertStringContainsString('alt="Photo de vacances"', $decorated);
+        static::assertStringNotContainsString('openLightbox', $decorated);
+    }
+
+    public function testDecoratesInlineImagesDoesNotInjectAltIntoJs(): void
+    {
+        $decorator = new HtmlDecorator();
+
+        $html = '<p><img src="https://example.com/photo.jpg" alt="test\');alert(1);//"></p>';
+        $decorated = $decorator->decorate($html);
+
+        preg_match('/onclick="([^"]*)"/', $decorated, $matches);
+        static::assertSame('openExternalImageLightbox(this.src)', $matches[1] ?? null);
     }
 
     public function testDecoratesListsAndBlockquotes(): void
