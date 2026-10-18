@@ -46,7 +46,11 @@ final class AdminWorkspaceController extends AbstractController
         Workspace $workspace,
         WorkspaceManager $workspaceManager,
     ): Response {
-        if (!$this->isCsrfTokenValid('delete-workspace-' . $workspace->getId(), $request->request->get('_token'))) {
+        $token = (string) ($request->request->get('_token') ?? $request->request->get('_csrf_token'));
+        if (
+            !$this->isCsrfTokenValid('delete-workspace-' . $workspace->getId(), $token)
+            && !$this->isCsrfTokenValid('app', $token)
+        ) {
             $this->addFlash('error', $this->translator->trans('Token CSRF invalide.'));
 
             return $this->redirectToRoute('app_admin_workspaces');

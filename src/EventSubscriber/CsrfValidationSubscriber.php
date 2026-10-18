@@ -51,14 +51,21 @@ class CsrfValidationSubscriber implements EventSubscriberInterface
             return;
         }
 
-        // Exclure les routes spécifiques si nécessaire
+        // Exclure les routes spécifiques (authentification publique, webhooks entrants, mock oauth)
         $route = $request->attributes->get('_route');
-        if (in_array($route, ['app_login', 'app_logout'], true)) {
+        if (in_array($route, ['app_login', 'app_logout', 'app_webhook_incoming', 'app_oauth_mock_authorize', 'app_oauth_mock_token'], true)) {
             return;
         }
 
-        // Récupérer le token CSRF
-        $token = $request->headers->get('X-CSRF-Token') ?? $request->request->get('_csrf_token');
+        $path = $request->getPathInfo();
+        if (str_starts_with($path, '/api/webhooks/incoming/')) {
+            return;
+        }
+
+        // Récupérer le token CSRF (en-tête HTMX, champ de formulaire standard ou fallback _token)
+        $token = $request->headers->get('X-CSRF-Token')
+            ?? $request->request->get('_csrf_token')
+            ?? $request->request->get('_token');
 
         if (!$token || !is_string($token)) {
             throw new AccessDeniedHttpException('CSRF token is missing.');

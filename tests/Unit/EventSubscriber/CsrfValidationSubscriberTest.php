@@ -167,4 +167,61 @@ final class CsrfValidationSubscriberTest extends TestCase
 
         $subscriber->onKernelRequest($event);
     }
+
+    #[Test]
+    public function succeedsWithValidTokenFallbackParameter(): void
+    {
+        $subscriber = $this->createSubscriber('prod');
+        $request = Request::create('/channels/general/join', 'POST', ['_token' => 'valid_token']);
+        $event = $this->createMainEvent($request);
+
+        $this->security->expects($this->once())->method('getUser')->willReturn(new User());
+        $this->tokenManager
+            ->expects($this->once())
+            ->method('isTokenValid')
+            ->with($this->equalTo(new CsrfToken('app', 'valid_token')))
+            ->willReturn(true);
+
+        $subscriber->onKernelRequest($event);
+    }
+
+    public static function excludedRoutesProvider(): array
+    {
+        return [
+            ['app_login'],
+            ['app_logout'],
+            ['app_webhook_incoming'],
+            ['app_oauth_mock_authorize'],
+            ['app_oauth_mock_token'],
+        ];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('excludedRoutesProvider')]
+    public function ignoresExcludedRoutes(string $route): void
+    {
+        $subscriber = $this->createSubscriber('prod');
+        $request = Request::create('/some/path', 'POST');
+        $request->attributes->set('_route', $route);
+        $event = $this->createMainEvent($request);
+
+        $this->security->expects($this->once())->method('getUser')->willReturn(new User());
+        $this->tokenManager->expects($this->never())->method('isTokenValid');
+
+        $subscriber->onKernelRequest($event);
+    }
+
+    #[Test]
+    public function ignoresIncomingWebhookPaths(): void
+    {
+        $subscriber = $this->createSubscriber('prod');
+        $request = Request::create('/api/webhooks/incoming/secret-token-123', 'POST');
+        $event = $this->createMainEvent($request);
+
+        $this->security->expects($this->once())->method('getUser')->willReturn(new User());
+        $this->tokenManager->expects($this->never())->method('isTokenValid');
+
+        $subscriber->onKernelRequest($event);
+    }
 }
+
