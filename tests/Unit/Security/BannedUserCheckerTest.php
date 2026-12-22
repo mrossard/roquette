@@ -80,4 +80,3 @@ class BannedUserCheckerTest extends TestCase
         $this->checker->checkPostAuth($user);
     }
 }
-

@@ -224,4 +224,3 @@ final class CsrfValidationSubscriberTest extends TestCase
         $subscriber->onKernelRequest($event);
     }
 }
-

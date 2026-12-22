@@ -20,11 +20,8 @@ final readonly class ConfirmationStreamHandler
      * @param list<ToolCall> $uniqueCalls
      * @return \Generator<string>
      */
-    public function stream(
-        string $originalPrompt,
-        array $results,
-        array $uniqueCalls,
-    ): \Generator {
+    public function stream(string $originalPrompt, array $results, array $uniqueCalls): \Generator
+    {
         $confirmationPrompt = $this->buildConfirmationPrompt($originalPrompt, $results);
         $confirmationSystemPrompt = $this->buildConfirmationSystemPrompt();
 
@@ -132,7 +129,7 @@ final readonly class ConfirmationStreamHandler
             . "Ton rôle est UNIQUEMENT de rédiger un message court, clair et poli en français pour expliquer ce qui a été préparé et inviter l'utilisateur à confirmer l'action.\n"
             . "RÈGLES ABSOLUES :\n"
             . "- Ne génère JAMAIS d'appel d'outil, de JSON, de code ni de bloc Markdown de code (```).\n"
-            . "- Réponds exclusivement en texte naturel en français."
+            . '- Réponds exclusivement en texte naturel en français.'
         );
     }
 

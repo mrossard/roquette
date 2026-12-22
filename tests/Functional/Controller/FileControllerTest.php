@@ -598,4 +598,3 @@ class FileControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(403);
     }
 }
-

@@ -95,10 +95,9 @@ final readonly class CreatePollTool extends AbstractAiTool
         ?int $workspaceId = null,
     ): string {
         $author =
-            $this->resolveUser(
-                $this->userRepository,
-                $authorUserId,
-            ) ?? $this->robotUserProvider->getRobotUser() ?? $this->userRepository->findOneBy([]);
+            $this->resolveUser($this->userRepository, $authorUserId)
+            ?? $this->robotUserProvider->getRobotUser()
+            ?? $this->userRepository->findOneBy([]);
 
         $resolved = $this->resolveChannelAndCheckAccess(
             $this->channelResolver,

@@ -84,8 +84,8 @@ class WorkspaceVoter extends Voter
             self::WORKSPACE_INVITE,
             self::WORKSPACE_MANAGE_MEMBERS,
                 => $this->security->isGranted('ROLE_ADMIN')
-                    || $workspace->getCreator() === $user
-                    || ($user->getId() !== null && $workspace->getCreator()?->getId() === $user->getId()),
+                || $workspace->getCreator() === $user
+                || $user->getId() !== null && $workspace->getCreator()?->getId() === $user->getId(),
             default => false,
         };
     }

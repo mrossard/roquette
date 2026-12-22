@@ -152,4 +152,3 @@ class ScanFileMessageHandlerTest extends TestCase
         $handler(new ScanFileMessage(42));
     }
 }
-

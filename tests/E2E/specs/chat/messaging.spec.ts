@@ -1,4 +1,5 @@
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { test, expect } from '../../fixtures/base';
+import type { Page, Locator } from '@playwright/test';
 
 async function sendMessage(page: Page, text: string): Promise<void> {
   await page.goto('/channels/general');

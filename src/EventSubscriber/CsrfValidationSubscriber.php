@@ -53,7 +53,11 @@ class CsrfValidationSubscriber implements EventSubscriberInterface
 
         // Exclure les routes spécifiques (authentification publique, webhooks entrants, mock oauth)
         $route = $request->attributes->get('_route');
-        if (in_array($route, ['app_login', 'app_logout', 'app_webhook_incoming', 'app_oauth_mock_authorize', 'app_oauth_mock_token'], true)) {
+        if (in_array(
+            $route,
+            ['app_login', 'app_logout', 'app_webhook_incoming', 'app_oauth_mock_authorize', 'app_oauth_mock_token'],
+            true,
+        )) {
             return;
         }
 
@@ -63,7 +67,8 @@ class CsrfValidationSubscriber implements EventSubscriberInterface
         }
 
         // Récupérer le token CSRF (en-tête HTMX, champ de formulaire standard ou fallback _token)
-        $token = $request->headers->get('X-CSRF-Token')
+        $token =
+            $request->headers->get('X-CSRF-Token')
             ?? $request->request->get('_csrf_token')
             ?? $request->request->get('_token');
 

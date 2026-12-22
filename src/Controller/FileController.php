@@ -174,20 +174,20 @@ final class FileController extends AbstractController
         if ($message->getVirusScanStatus() !== 'clean') {
             $status = $message->getVirusScanStatus();
             if ($status === 'pending' || $status === null) {
-                throw $this->createAccessDeniedException(
-                    $this->translator->trans('L\'analyse antivirus de ce fichier est en cours.')
-                );
+                throw $this->createAccessDeniedException($this->translator->trans(
+                    'L\'analyse antivirus de ce fichier est en cours.',
+                ));
             }
 
             if ($status === 'failed') {
-                throw $this->createAccessDeniedException(
-                    $this->translator->trans('L\'analyse antivirus a échoué. Le fichier est temporairement inaccessible.')
-                );
+                throw $this->createAccessDeniedException($this->translator->trans(
+                    'L\'analyse antivirus a échoué. Le fichier est temporairement inaccessible.',
+                ));
             }
 
-            throw $this->createAccessDeniedException(
-                $this->translator->trans('L\'accès à ce fichier a été bloqué par l\'antivirus.')
-            );
+            throw $this->createAccessDeniedException($this->translator->trans(
+                'L\'accès à ce fichier a été bloqué par l\'antivirus.',
+            ));
         }
     }
 }

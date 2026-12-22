@@ -53,5 +53,14 @@ export default defineConfig({
       },
       dependencies: ['setup'],
     },
+    {
+      name: 'admin',
+      testDir: './tests/E2E/specs/admin',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: path.join(authDir, 'admin.json'),
+      },
+      dependencies: ['setup'],
+    },
   ],
 });

@@ -51,8 +51,13 @@ final readonly class PseudoToolCallParser
         }
 
         $nameCandidate =
-            $data['tool'] ?? $data['name'] ?? $data['function'] ?? $data['tool_name'] ?? $data['action'] ?? $data['call']
-                ?? null;
+            $data['tool']
+            ?? $data['name']
+            ?? $data['function']
+            ?? $data['tool_name']
+            ?? $data['action']
+            ?? $data['call']
+            ?? null;
         if (is_string($nameCandidate) && $this->toolRegistry->has($nameCandidate)) {
             return [$nameCandidate, $this->extractNamedCandidateArgs($data, $nameCandidate)];
         }

@@ -243,87 +243,90 @@ class AdminGroupControllerTest extends WebTestCase
         static::assertTrue($defaultChannel->isAdministrator($user));
 
         // 3. Create a third user to add to the group
-        $container = $this->client->getContainer();
-        $passwordHasher = $container->get('security.user_password_hasher');
-        $user3 = new User();
-        $user3->setUsername('third_user');
-        $user3->setRoles(['ROLE_USER']);
-        $user3->setPassword($passwordHasher->hashPassword($user3, 'password123'));
-
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
-        $this->entityManager->persist($user3);
-        $this->entityManager->flush();
+        $user3 = $this->createTemporaryUser('third_user');
+        $groupId = (int) $group->getId();
+        $user3Id = (int) $user3->getId();
 
         // 4. Log in as normalUser (who is a group admin)
         $user = $this->entityManager->getRepository(User::class)->find($this->normalUser->getId());
         $this->client->loginUser($user);
 
         // Can access the group index, which displays the administered group
-        $crawler = $this->client->request('GET', '/admin/groups');
+        $this->client->request('GET', '/admin/groups');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('body', 'Support Team');
 
         // Can access member management page
-        $this->client->request('GET', sprintf('/admin/groups/%d/members', $group->getId()));
+        $membersUrl = sprintf('/admin/groups/%d/members', $groupId);
+        $this->client->request('GET', $membersUrl);
         $this->assertResponseIsSuccessful();
 
         // Can add user3 to the group
-        $this->client->request('POST', sprintf('/admin/groups/%d/members/add', $group->getId()), [
-            'userId' => $user3->getId(),
-        ]);
-        $this->assertResponseRedirects(sprintf('/admin/groups/%d/members', $group->getId()));
+        $this->client->request('POST', sprintf('/admin/groups/%d/members/add', $groupId), ['userId' => $user3Id]);
+        $this->assertResponseRedirects($membersUrl);
         $this->client->followRedirect();
-
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
-        $group = $this->entityManager->getRepository(UserGroup::class)->find($group->getId());
-        $user3 = $this->entityManager->getRepository(User::class)->find($user3->getId());
+        [$group, $user3] = $this->reloadGroupAndUser($groupId, $user3Id);
         static::assertTrue($group->getMembers()->contains($user3));
 
         // Can promote user3 to group administrator
-        $this->client->request('POST', sprintf('/admin/groups/%d/administrators/add', $group->getId()), [
-            'userId' => $user3->getId(),
+        $this->client->request('POST', sprintf('/admin/groups/%d/administrators/add', $groupId), [
+            'userId' => $user3Id,
         ]);
-        $this->assertResponseRedirects(sprintf('/admin/groups/%d/members', $group->getId()));
+        $this->assertResponseRedirects($membersUrl);
         $this->client->followRedirect();
-
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
-        $group = $this->entityManager->getRepository(UserGroup::class)->find($group->getId());
-        $user3 = $this->entityManager->getRepository(User::class)->find($user3->getId());
+        [$group, $user3] = $this->reloadGroupAndUser($groupId, $user3Id);
         static::assertTrue($group->isAdministrator($user3));
 
         // Can demote user3 from group administrator
-        $this->client->request('POST', sprintf(
-            '/admin/groups/%d/administrators/%d/remove',
-            $group->getId(),
-            $user3->getId(),
-        ));
-        $this->assertResponseRedirects(sprintf('/admin/groups/%d/members', $group->getId()));
+        $this->client->request('POST', sprintf('/admin/groups/%d/administrators/%d/remove', $groupId, $user3Id));
+        $this->assertResponseRedirects($membersUrl);
         $this->client->followRedirect();
-
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
-        $group = $this->entityManager->getRepository(UserGroup::class)->find($group->getId());
-        $user3 = $this->entityManager->getRepository(User::class)->find($user3->getId());
+        [$group, $user3] = $this->reloadGroupAndUser($groupId, $user3Id);
         static::assertFalse($group->isAdministrator($user3));
 
         // Can remove user3 from the group
-        $this->client->request('POST', sprintf('/admin/groups/%d/members/%d/remove', $group->getId(), $user3->getId()));
-        $this->assertResponseRedirects(sprintf('/admin/groups/%d/members', $group->getId()));
+        $this->client->request('POST', sprintf('/admin/groups/%d/members/%d/remove', $groupId, $user3Id));
+        $this->assertResponseRedirects($membersUrl);
         $this->client->followRedirect();
-
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
-        $group = $this->entityManager->getRepository(UserGroup::class)->find($group->getId());
-        $user3 = $this->entityManager->getRepository(User::class)->find($user3->getId());
+        [$group, $user3] = $this->reloadGroupAndUser($groupId, $user3Id);
         static::assertFalse($group->getMembers()->contains($user3));
 
         // 5. Attempt to delete the group should be forbidden
-        $this->client->request('POST', sprintf('/admin/groups/%d/delete', $group->getId()));
+        $this->client->request('POST', sprintf('/admin/groups/%d/delete', $groupId));
         $this->assertResponseStatusCodeSame(403);
 
         // Clean up third user
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
-        $user3 = $this->entityManager->getRepository(User::class)->find($user3->getId());
+        [, $user3] = $this->reloadGroupAndUser($groupId, $user3Id);
         $this->entityManager->remove($user3);
         $this->entityManager->flush();
+    }
+
+    private function createTemporaryUser(string $username): User
+    {
+        $passwordHasher = $this->client->getContainer()->get('security.user_password_hasher');
+        $user = new User();
+        $user->setUsername($username);
+        $user->setRoles(['ROLE_USER']);
+        $user->setPassword($passwordHasher->hashPassword($user, 'password123'));
+
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $user;
+    }
+
+    /**
+     * @return array{0: UserGroup, 1: User}
+     */
+    private function reloadGroupAndUser(int $groupId, int $userId): array
+    {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+
+        return [
+            $this->entityManager->getRepository(UserGroup::class)->find($groupId),
+            $this->entityManager->getRepository(User::class)->find($userId),
+        ];
     }
 
     #[Test]

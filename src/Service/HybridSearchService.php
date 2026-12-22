@@ -445,7 +445,22 @@ class HybridSearchService
             'limit' => $limit,
         ], $filterParams);
 
-        $sql = <<<SQL
+        $sql = $this->buildHybridRrfGlobalSql($whereFilter);
+
+        try {
+            $rows = $conn->fetchAllAssociative($sql, $params);
+
+            return array_map('intval', array_column($rows, 'id'));
+        } catch (\Throwable $e) {
+            $this->logger?->warning('Hybrid RRF Global failed: {error}', ['error' => $e->getMessage()]);
+
+            return [];
+        }
+    }
+
+    private function buildHybridRrfGlobalSql(string $whereFilter): string
+    {
+        return <<<SQL
                 WITH fts_candidates AS (
                     SELECT m.id,
                            ts_rank_cd(m.search_vector, websearch_to_tsquery('french', :ftsQuery)) AS score,
@@ -525,16 +540,6 @@ class HybridSearchService
                 ORDER BY rrf_score DESC
                 LIMIT :limit
             SQL;
-
-        try {
-            $rows = $conn->fetchAllAssociative($sql, $params);
-
-            return array_map('intval', array_column($rows, 'id'));
-        } catch (\Throwable $e) {
-            $this->logger?->warning('Hybrid RRF Global failed: {error}', ['error' => $e->getMessage()]);
-
-            return [];
-        }
     }
 
     /**

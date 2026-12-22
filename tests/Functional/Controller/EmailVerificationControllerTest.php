@@ -118,4 +118,3 @@ class EmailVerificationControllerTest extends WebTestCase
         $this->assertSelectorTextContains('.error-alert', 'Lien de vérification invalide');
     }
 }
-

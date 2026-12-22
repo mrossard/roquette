@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/base';
 
 test.describe('Canaux', () => {
   test.describe('Création de canal', () => {
@@ -58,6 +58,37 @@ test.describe('Canaux', () => {
       await expect(page.locator('#create-channel-modal')).toBeVisible();
 
       await expect(page.locator('#modal-name')).toHaveAttribute('required', '');
+    });
+    test('quitter un canal public le retire de la sidebar et affiche le bouton Rejoindre', async ({ page }) => {
+      await page.goto('/channels/general');
+
+      // 1. Créer un canal public dédié
+      await page.locator('button.btn-sidebar-section-add-channel').click();
+      await expect(page.locator('#create-channel-modal')).toBeVisible();
+
+      const channelName = `leave-${Date.now()}`;
+      await page.locator('#modal-name').fill(channelName);
+      await page.locator('#modal-type-discussion').check();
+      await page.locator('dialog#create-channel-modal button.btn-publish').click();
+
+      await expect(page).toHaveURL(new RegExp(`/channels/${channelName}`));
+
+      // 2. Ouvrir le menu Actions et cliquer sur Quitter
+      await page.locator('.chat-header-actions details.user-status-dropdown-container summary').click();
+      await page.locator(`.chat-header-actions form[action="/channels/${channelName}/leave"] button[type="submit"]`).click();
+
+      // 3. Confirmer dans la modale stylée data-confirm
+      const confirmDialog = page.locator('#custom-confirm-dialog');
+      await expect(confirmDialog).toBeVisible();
+      await confirmDialog.locator('#confirm-dialog-ok').click();
+
+      // 4. Redirigé hors du canal et absent de la barre latérale
+      await expect(page).toHaveURL(/\/channels\/general/);
+      await expect(page.locator(`a.channel-link[data-channel-slug="${channelName}"]`)).toHaveCount(0);
+
+      // 5. La visite directe propose de rejoindre le canal
+      await page.goto(`/channels/${channelName}`);
+      await expect(page.locator(`form[action="/channels/${channelName}/join"] button[type="submit"]`)).toBeVisible();
     });
   });
 

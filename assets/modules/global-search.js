@@ -64,13 +64,16 @@ export function initGlobalSearch() {
             }
         }
 
-        // If the target of the swap is the search results, do not close the modal
+        // If the target of the swap is inside the search modal, do not close the modal
         if (evt.detail.target && (evt.detail.target.id === 'global-search-results' || evt.detail.target.closest('#global-search-modal'))) {
             return;
         }
 
-        // For all other page requests, close the search modal
-        closeGlobalSearch();
+        // Only close the modal on actual navigation (boosted links or full-body swaps),
+        // never on background requests like #heartbeat-ping or SSE sidebar refreshes.
+        if (evt.detail.boosted || evt.detail.target === document.body) {
+            closeGlobalSearch();
+        }
     });
 }
 

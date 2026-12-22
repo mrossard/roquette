@@ -245,7 +245,9 @@ final class KevIntentClassifierTest extends TestCase
         $client
             ->expects($this->once())
             ->method('decide')
-            ->willReturnCallback(static function (array $state, array $questions) use (&$capturedQuestions): KevResponse {
+            ->willReturnCallback(static function (array $state, array $questions) use (
+                &$capturedQuestions,
+            ): KevResponse {
                 $capturedQuestions = $questions;
 
                 return new KevResponse('kev:0.8b', [

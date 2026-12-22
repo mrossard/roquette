@@ -171,8 +171,9 @@ class LlmQueryHandlerTest extends TestCase
             $deps['robotUserProvider'],
         );
 
-        $pendingConfirmationService =
-            $deps['pendingConfirmationService'] ?? $this->createMock(\App\Ai\PendingConfirmationService::class);
+        $pendingConfirmationService = $deps['pendingConfirmationService'] ?? $this->createMock(
+            \App\Ai\PendingConfirmationService::class,
+        );
 
         return [
             'channelResolver' => $channelResolver,
@@ -511,8 +512,9 @@ class LlmQueryHandlerTest extends TestCase
         return $bus;
     }
 
-    private function createMockChannelRepositoryForAssistant(\App\Entity\Channel $channel): \App\Repository\ChannelRepository
-    {
+    private function createMockChannelRepositoryForAssistant(
+        \App\Entity\Channel $channel,
+    ): \App\Repository\ChannelRepository {
         $repo = $this->createMock(\App\Repository\ChannelRepository::class);
         $repo->method('findAllForUser')->willReturn([]);
         $repo->method('findOneBy')->willReturnCallback(static fn(array $criteria) => ($criteria['slug'] ?? null)
@@ -614,8 +616,10 @@ class LlmQueryHandlerTest extends TestCase
                 static::anything(),
                 static::anything(),
                 static::callback(
-                    static fn(array $tools): bool => count($tools) === 1
-                        && ($tools[0]['function']['name'] ?? '') === 'schedule_reminder',
+                    static fn(array $tools): bool => (
+                        count($tools) === 1
+                        && ($tools[0]['function']['name'] ?? '') === 'schedule_reminder'
+                    ),
                 ),
             )
             ->willReturnCallback(static function () {

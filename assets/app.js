@@ -42,7 +42,7 @@ if (document.querySelector('meta[name="frankenphp-hot-reload:url"]')) {
 
 // Service Worker for offline / PWA
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js');
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
 
     // Clear SW caches on logout
     document.addEventListener('click', (event) => {

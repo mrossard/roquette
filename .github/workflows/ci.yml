@@ -34,7 +34,7 @@ jobs:
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.4'
+        php-version: '8.5'
         extensions: mbstring, xml, ctype, iconv, pdo_pgsql, pdo_sqlite
         coverage: none
 
@@ -61,8 +61,16 @@ jobs:
         bin/console doctrine:database:create --env=test --if-not-exists
         bin/console doctrine:migrations:migrate --env=test --no-interaction
 
-    - name: Run Linter (Mago)
-      run: vendor/bin/mago lint src tests
+    - name: Security Audit
+      run: composer audit --no-interaction
+
+    - name: Run Linters & Format Check
+      run: |
+        vendor/bin/mago fmt --check
+        vendor/bin/mago lint src tests
+        bin/console lint:twig --env=test --no-interaction templates
+        bin/console lint:yaml --parse-tags config translations
+        bin/console lint:container --env=test --no-interaction
 
     - name: Run Tests
       env:

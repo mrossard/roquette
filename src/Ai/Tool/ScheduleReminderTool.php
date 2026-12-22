@@ -82,10 +82,9 @@ final readonly class ScheduleReminderTool extends AbstractAiTool
         ?int $workspaceId = null,
     ): string {
         $user =
-            $this->resolveUser(
-                $this->userRepository,
-                $authorUserId,
-            ) ?? $this->robotUserProvider->getRobotUser() ?? $this->userRepository->findOneBy([]);
+            $this->resolveUser($this->userRepository, $authorUserId)
+            ?? $this->robotUserProvider->getRobotUser()
+            ?? $this->userRepository->findOneBy([]);
 
         // Si aucun canal valide n'est fourni ou s'il s'agit d'un rappel personnel, viser en priorité le DM avec l'assistant (User::ROBOT_USERNAME)
         $dmSlug = $user !== null ? $this->robotUserProvider->getDmChannelSlug($user) : null;

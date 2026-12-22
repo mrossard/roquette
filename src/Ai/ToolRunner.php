@@ -33,8 +33,11 @@ final readonly class ToolRunner
         ?ConfirmationStreamHandler $confirmationHandler = null,
     ) {
         $this->pseudoCallParser = $pseudoCallParser ?? new PseudoToolCallParser($toolRegistry);
-        $this->confirmationHandler =
-            $confirmationHandler ?? new ConfirmationStreamHandler($llmService, $toolRegistry, $this->pseudoCallParser);
+        $this->confirmationHandler = $confirmationHandler ?? new ConfirmationStreamHandler(
+            $llmService,
+            $toolRegistry,
+            $this->pseudoCallParser,
+        );
     }
 
     /**
@@ -81,11 +84,7 @@ final readonly class ToolRunner
         );
 
         if ($confirmationPending) {
-            yield from $this->confirmationHandler->stream(
-                $prompt,
-                $results,
-                $uniqueCalls,
-            );
+            yield from $this->confirmationHandler->stream($prompt, $results, $uniqueCalls);
 
             return;
         }

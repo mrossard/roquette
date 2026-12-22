@@ -1,4 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect } from '../../fixtures/base';
+import type { BrowserContext, Page } from '@playwright/test';
 import * as path from 'node:path';
 
 const authDir = path.resolve('tests/E2E/.auth');

@@ -123,10 +123,9 @@ class HelpStreamPublisherTest extends TestCase
         $twig
             ->expects($this->once())
             ->method('render')
-            ->with('dashboard/_help_message_update.html.twig', static::callback(static fn(array $context): bool => str_contains(
-                (string) ($context['html'] ?? ''),
-                'Désolé, une erreur est survenue',
-            )))
+            ->with('dashboard/_help_message_update.html.twig', static::callback(static fn(
+                array $context,
+            ): bool => str_contains((string) ($context['html'] ?? ''), 'Désolé, une erreur est survenue')))
             ->willReturn('<div>error rendered</div>');
 
         $publisher = new HelpStreamPublisher($hub, $formatter, $twig, $this->createMercurePublisher());

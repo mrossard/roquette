@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/base';
 import * as path from 'path';
 
 const SAMPLE_PNG = path.resolve(__dirname, '../../fixtures/test-files/sample.png');

@@ -347,7 +347,9 @@ class ToolRunnerTest extends TestCase
         $llmService
             ->expects($this->once())
             ->method('generateTextStream')
-            ->willReturnCallback(static function (string $prompt, ?string $systemPrompt) use (&$capturedSystemPrompt): \Generator {
+            ->willReturnCallback(static function (string $prompt, ?string $systemPrompt) use (
+                &$capturedSystemPrompt,
+            ): \Generator {
                 $capturedSystemPrompt = $systemPrompt;
                 yield 'Veuillez confirmer.';
             });
@@ -384,7 +386,9 @@ class ToolRunnerTest extends TestCase
         $llmService
             ->expects($this->once())
             ->method('generateTextStream')
-            ->willReturnCallback(static function (string $prompt, ?string $systemPrompt) use (&$capturedSystemPrompt): \Generator {
+            ->willReturnCallback(static function (string $prompt, ?string $systemPrompt) use (
+                &$capturedSystemPrompt,
+            ): \Generator {
                 $capturedSystemPrompt = $systemPrompt;
                 yield 'Voici le résultat.';
             });

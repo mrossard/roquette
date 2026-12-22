@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/base';
 
 test.describe('Tableau Kanban et Canaux Todo', () => {
   let todoChannelSlug = '';

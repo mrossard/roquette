@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '../../fixtures/base';
+import type { Page } from '@playwright/test';
 
 declare global {
   interface Window {
