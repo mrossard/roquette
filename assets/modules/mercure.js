@@ -36,6 +36,8 @@ function safeRedirectToLogin(reason = '') {
 let typingTimeout = null;
 let isCurrentlyTyping = false;
 let currentInitializedChannelSlug = null;
+const typingInitializedInputs = new WeakSet();
+const typingInitializedForms = new WeakSet();
 
 function updateMercureStatus(isConnected, text, stateClass = null) {
     const activeStatusBadge = document.getElementById('mercure-status');
@@ -140,7 +142,7 @@ export function handleModerationCountChanged(data) {
 
 export function initTypingIndicator() {
     const messageInput = document.getElementById('message');
-    if (!messageInput || messageInput.dataset.typingInitialized === 'true') return;
+    if (!messageInput || typingInitializedInputs.has(messageInput)) return;
 
     const chatHeader = document.querySelector('.chat-header');
     const statusBadge = document.getElementById('mercure-status');
@@ -151,13 +153,23 @@ export function initTypingIndicator() {
         currentInitializedChannelSlug = channelSlug;
     }
 
-    messageInput.dataset.typingInitialized = 'true';
+    typingInitializedInputs.add(messageInput);
+
+    const getActiveSlug = () => {
+        const header = document.querySelector('.chat-header');
+        const badge = document.getElementById('mercure-status');
+        return header?.getAttribute('data-active-channel-slug') || badge?.getAttribute('data-active-channel-slug') || channelSlug;
+    };
 
     messageInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
             if (isCurrentlyTyping) {
                 isCurrentlyTyping = false;
-                sendTypingStatus(channelSlug, false);
+                if (typingTimeout) {
+                    clearTimeout(typingTimeout);
+                    typingTimeout = null;
+                }
+                sendTypingStatus(getActiveSlug(), false);
             }
         }
     });
@@ -168,7 +180,7 @@ export function initTypingIndicator() {
         if (hasText) {
             if (!isCurrentlyTyping) {
                 isCurrentlyTyping = true;
-                sendTypingStatus(channelSlug, true);
+                sendTypingStatus(getActiveSlug(), true);
             }
 
             if (typingTimeout) {
@@ -177,7 +189,7 @@ export function initTypingIndicator() {
 
             typingTimeout = setTimeout(() => {
                 isCurrentlyTyping = false;
-                sendTypingStatus(channelSlug, false);
+                sendTypingStatus(getActiveSlug(), false);
             }, 3000);
         } else {
             if (isCurrentlyTyping) {
@@ -186,19 +198,23 @@ export function initTypingIndicator() {
                     clearTimeout(typingTimeout);
                     typingTimeout = null;
                 }
-                sendTypingStatus(channelSlug, false);
+                sendTypingStatus(getActiveSlug(), false);
             }
         }
     });
 
     const form = messageInput.closest('form');
-    if (form) {
+    if (form && !typingInitializedForms.has(form)) {
+        typingInitializedForms.add(form);
         form.addEventListener('submit', () => {
             if (typingTimeout) {
                 clearTimeout(typingTimeout);
+                typingTimeout = null;
             }
-            isCurrentlyTyping = false;
-            sendTypingStatus(channelSlug, false);
+            if (isCurrentlyTyping) {
+                isCurrentlyTyping = false;
+                sendTypingStatus(getActiveSlug(), false);
+            }
         });
     }
 }

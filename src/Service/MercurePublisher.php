@@ -19,6 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class MercurePublisher
 {
+    public const int MAX_TOPICS_PER_UPDATE = 500;
+
     public function __construct(
         private MessageBusInterface $bus,
         private string $mercureTopicPrefix,
@@ -82,7 +84,7 @@ class MercurePublisher
                 'type' => 'moderation_count_changed',
                 'count' => $pendingCount,
             ],
-            false,
+            true,
             'moderation_count_changed',
         );
     }
@@ -111,9 +113,12 @@ class MercurePublisher
     public function publishToChannel(Channel $channel, array|string $payload, ?string $type = null): void
     {
         if ($this->isChannelPrivate($channel)) {
+            $topics = [];
             foreach ($this->getChannelRecipients($channel) as $member) {
-                $this->publishToUser($member, $payload, $type);
+                $topics[] = $this->getUserTopic($member);
             }
+
+            $this->publishToTopics($topics, $payload, true, $type);
 
             return;
         }
@@ -134,6 +139,28 @@ class MercurePublisher
     ): void {
         $data = $this->encodePayload($payload);
         $this->sendUpdate(new Update($topicUrl, $data, $private, null, $type));
+    }
+
+    /**
+     * Publishes a payload to multiple topics in batched multi-topic Updates.
+     *
+     * @param list<string> $topicUrls
+     */
+    public function publishToTopics(
+        array $topicUrls,
+        array|string $payload,
+        bool $private = false,
+        ?string $type = null,
+    ): void {
+        $uniqueTopics = array_values(array_unique($topicUrls));
+        if ($uniqueTopics === []) {
+            return;
+        }
+
+        $data = $this->encodePayload($payload);
+        foreach (array_chunk($uniqueTopics, self::MAX_TOPICS_PER_UPDATE) as $chunk) {
+            $this->sendUpdate(new Update($chunk, $data, $private, null, $type));
+        }
     }
 
     private function encodePayload(array|string $payload): string
@@ -217,12 +244,15 @@ class MercurePublisher
 
         $this->publishToChannel($channel, $renderedHtml, 'message_' . $channel->getSlug());
         if ($this->isChannelPrivate($channel)) {
+            $notificationTopics = [];
             foreach ($this->getChannelRecipients($channel) as $member) {
                 if ($member->getId() === $author->getId()) {
                     continue;
                 }
-                $this->publishToUser($member, $notificationData, 'channel_notification');
+                $notificationTopics[] = $this->getUserTopic($member);
             }
+
+            $this->publishToTopics($notificationTopics, $notificationData, true, 'channel_notification');
         }
 
         if (!$this->isChannelPrivate($channel)) {

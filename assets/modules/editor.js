@@ -17,7 +17,7 @@ document.addEventListener('keydown', (event) => {
             event.preventDefault();
 
             const form = textarea.closest('form');
-            if (form) {
+            if (form && !form.classList.contains('htmx-request')) {
                 form.requestSubmit();
             }
         } else if (event.altKey) {

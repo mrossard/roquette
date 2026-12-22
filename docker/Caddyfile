@@ -15,7 +15,7 @@
     }
 
     cache {
-        log_level debug
+        log_level warn
         api {
             souin
         }
@@ -56,46 +56,50 @@
     }
 
     root * public/
-    encode zstd br gzip
 
-    # Strip client-side cache bypass headers and session/auth cookies for emojis so they cache cleanly in Souin
-    @emojis path /emojis/*
-    request_header @emojis -Cache-Control
-    request_header @emojis -Pragma
-    request_header @emojis -Cookie
-    request_header @emojis -Authorization
-
-    # Uncomment the following lines to enable Mercure and Vulcain modules
-    mercure {
-        # Transport to use (default to Bolt)
-        transport bolt {
-            path {$MERCURE_TRANSPORT_URL:/data/mercure.db}
-            cleanup_frequency 0.2
-        }
-        resource_identifier {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure}
-        issuer {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure} {
-            publisher {
-                jwt {$MERCURE_JWT_SECRET}
+    handle /.well-known/mercure* {
+        # Keep SSE streams uncompressed and outside Souin HTTP cache (no 180s backend timeout / no zstd buffering)
+        mercure {
+            # Transport to use (default to Bolt)
+            transport bolt {
+                path {$MERCURE_TRANSPORT_URL:/data/mercure.db}
+                cleanup_frequency 0.2
             }
-            subscriber {
-                jwt {$MERCURE_JWT_SECRET}
+            resource_identifier {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure}
+            issuer {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure} {
+                publisher {
+                    jwt {$MERCURE_JWT_SECRET}
+                }
+                subscriber {
+                    jwt {$MERCURE_JWT_SECRET}
+                }
             }
+
+            # Keep SSE alive through proxies
+            heartbeat 30s
+
+            # do not limit long connections
+            write_timeout 0s
+
+            # Extra directives
+            {$MERCURE_EXTRA_DIRECTIVES}
         }
-
-        # Keep SSE alive through proxies
-        heartbeat 30s
-
-        # do not limit long connections
-        write_timeout 0s
-
-        # Extra directives
-        {$MERCURE_EXTRA_DIRECTIVES}
     }
-    #vulcain
 
-    {$CADDY_SERVER_EXTRA_DIRECTIVES}
+    handle {
+        encode zstd br gzip
 
-    cache
+        # Strip client-side cache bypass headers and session/auth cookies for emojis so they cache cleanly in Souin
+        @emojis path /emojis/*
+        request_header @emojis -Cache-Control
+        request_header @emojis -Pragma
+        request_header @emojis -Cookie
+        request_header @emojis -Authorization
 
-    php_server
+        {$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+        cache
+
+        php_server
+    }
 }

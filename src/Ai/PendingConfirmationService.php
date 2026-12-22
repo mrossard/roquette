@@ -10,7 +10,6 @@ use App\Service\LlmService;
 use App\Service\MessageFormatter;
 use App\Service\RobotDmMessageService;
 use Symfony\AI\Platform\Result\ToolCall;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Twig\Environment;
@@ -26,7 +25,6 @@ class PendingConfirmationService
     public function __construct(
         private readonly ToolActionSigner $toolActionSigner,
         private readonly ToolRegistry $toolRegistry,
-        private readonly HubInterface $hub,
         private readonly Environment $twig,
         private readonly MessageFormatter $messageFormatter,
         private readonly CacheInterface $cache,

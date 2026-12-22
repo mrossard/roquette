@@ -1,6 +1,8 @@
 import { clearDraftForActiveChannel } from './draft.js';
 import { adjustScrollForFeedContent } from './scroll.js';
 
+const initializedFileInputs = new WeakSet();
+
 /**
  * Formate un nombre d'octets en chaîne lisible (B, KB, MB, GB, TB).
  *
@@ -127,8 +129,8 @@ export function initFileUpload() {
         });
     }
 
-    if (fileInput.dataset.initialized === 'true') return;
-    fileInput.dataset.initialized = 'true';
+    if (initializedFileInputs.has(fileInput)) return;
+    initializedFileInputs.add(fileInput);
 
     // Paste event handler
     textarea.addEventListener('paste', (event) => {

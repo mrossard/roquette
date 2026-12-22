@@ -91,7 +91,7 @@ class MercurePublisherTest extends TestCase
                 static fn(Update $update) => (
                     $update->getTopics() === ['http://test-mercure/admin/moderation']
                     && $update->getData() === json_encode(['type' => 'moderation_count_changed', 'count' => 3])
-                    && $update->isPrivate() === false
+                    && $update->isPrivate() === true
                     && $update->getType() === 'moderation_count_changed'
                 ),
             ))
@@ -127,7 +127,7 @@ class MercurePublisherTest extends TestCase
     }
 
     #[Test]
-    public function publishToChannelDispatchesToMemberTopicsForPrivateChannel(): void
+    public function publishToChannelDispatchesSingleMultiTopicUpdateForPrivateChannel(): void
     {
         $user1 = $this->createMock(User::class);
         $user1->method('getUsername')->willReturn('alice');
@@ -143,25 +143,61 @@ class MercurePublisherTest extends TestCase
 
         $payload = ['foo' => 'bar'];
 
-        $dispatchedTopics = [];
         $this->bus
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('dispatch')
-            ->with($this->callback(static function (Update $update) use (&$dispatchedTopics, $payload) {
-                $dispatchedTopics[] = $update->getTopics()[0];
-                return $update->getData() === json_encode($payload) && $update->isPrivate() === true;
-            }))
+            ->with($this->callback(
+                static fn(Update $update) => (
+                    $update->getTopics() === [
+                        'http://test-mercure/users/alice',
+                        'http://test-mercure/users/bob',
+                    ]
+                    && $update->getData() === json_encode($payload)
+                    && $update->isPrivate() === true
+                ),
+            ))
             ->willReturn(new Envelope(new \stdClass()));
 
         $this->publisher->publishToChannel($channel, $payload);
+    }
 
-        $this->assertSame(
-            [
-                'http://test-mercure/users/alice',
-                'http://test-mercure/users/bob',
-            ],
-            $dispatchedTopics,
-        );
+    #[Test]
+    public function publishToChannelDoesNothingForEmptyPrivateChannel(): void
+    {
+        $channel = $this->createMock(Channel::class);
+        $channel->method('getSlug')->willReturn('empty-private');
+        $channel->method('isPrivate')->willReturn(true);
+        $channel->method('isDm')->willReturn(false);
+        $channel->method('isWorkspaceChannel')->willReturn(false);
+        $channel->method('getMembers')->willReturn(new ArrayCollection());
+
+        $this->bus->expects($this->never())->method('dispatch');
+
+        $this->publisher->publishToChannel($channel, ['foo' => 'bar']);
+    }
+
+    #[Test]
+    public function publishToTopicsChunksLargeTopicLists(): void
+    {
+        $topics = [];
+        for ($i = 1; $i <= (MercurePublisher::MAX_TOPICS_PER_UPDATE + 5); $i++) {
+            $topics[] = 'http://test-mercure/users/user-' . $i;
+        }
+
+        $dispatchedChunks = [];
+        $this->bus
+            ->expects($this->exactly(2))
+            ->method('dispatch')
+            ->with($this->callback(static function (Update $update) use (&$dispatchedChunks): bool {
+                $dispatchedChunks[] = count($update->getTopics());
+
+                return $update->isPrivate() === true && $update->getData() === 'payload';
+            }))
+            ->willReturn(new Envelope(new \stdClass()));
+
+        $this->publisher->publishToTopics($topics, 'payload', true, 'test_event');
+
+        $this->assertSame([MercurePublisher::MAX_TOPICS_PER_UPDATE, 5], $dispatchedChunks);
     }
 
     #[Test]
@@ -227,23 +263,100 @@ class MercurePublisherTest extends TestCase
     }
 
     #[Test]
-    public function publishToChannelDirectlyViaHubWhenProvided(): void
+    public function publishNewMessageInPrivateChannelBatchesMemberTopics(): void
+    {
+        $author = $this->createStub(User::class);
+        $author->method('getId')->willReturn(1);
+        $author->method('getUsername')->willReturn('alice');
+        $author->method('getDisplayName')->willReturn('Alice');
+
+        $bob = $this->createStub(User::class);
+        $bob->method('getId')->willReturn(2);
+        $bob->method('getUsername')->willReturn('bob');
+
+        $charlie = $this->createStub(User::class);
+        $charlie->method('getId')->willReturn(3);
+        $charlie->method('getUsername')->willReturn('charlie');
+
+        $channel = $this->createStub(Channel::class);
+        $channel->method('getId')->willReturn(10);
+        $channel->method('getSlug')->willReturn('secret-team');
+        $channel->method('isPrivate')->willReturn(true);
+        $channel->method('isDm')->willReturn(false);
+        $channel->method('getName')->willReturn('Secret Team');
+        $channel->method('getMembers')->willReturn(new ArrayCollection([$author, $bob, $charlie]));
+
+        $message = $this->createStub(Message::class);
+        $message->method('getId')->willReturn(42);
+        $message->method('getContent')->willReturn('Hello team');
+
+        $dispatched = [];
+        $this->bus
+            ->expects($this->exactly(3))
+            ->method('dispatch')
+            ->with($this->callback(static function (object $msg) use (&$dispatched): bool {
+                $dispatched[] = $msg;
+
+                return true;
+            }))
+            ->willReturn(new Envelope(new \stdClass()));
+
+        $this->publisher->publishNewMessage($channel, $message, $author, 'Hello team', '<p>Hello team</p>');
+
+        $this->assertInstanceOf(Update::class, $dispatched[0]);
+        $this->assertSame(
+            [
+                'http://test-mercure/users/alice',
+                'http://test-mercure/users/bob',
+                'http://test-mercure/users/charlie',
+            ],
+            $dispatched[0]->getTopics(),
+        );
+        $this->assertTrue($dispatched[0]->isPrivate());
+        $this->assertSame('message_secret-team', $dispatched[0]->getType());
+
+        $this->assertInstanceOf(Update::class, $dispatched[1]);
+        $this->assertSame(
+            [
+                'http://test-mercure/users/bob',
+                'http://test-mercure/users/charlie',
+            ],
+            $dispatched[1]->getTopics(),
+        );
+        $this->assertTrue($dispatched[1]->isPrivate());
+        $this->assertSame('channel_notification', $dispatched[1]->getType());
+
+        $this->assertInstanceOf(\App\Message\ChannelNotificationMessage::class, $dispatched[2]);
+    }
+
+    #[Test]
+    public function publishToChannelDirectlyViaHubWithBatchedTopicsWhenProvided(): void
     {
         $hub = $this->createMock(\Symfony\Component\Mercure\HubInterface::class);
         $publisher = new MercurePublisher($this->bus, 'http://test-mercure', $this->translator, $hub);
 
+        $alice = $this->createStub(User::class);
+        $alice->method('getUsername')->willReturn('alice');
+        $bob = $this->createStub(User::class);
+        $bob->method('getUsername')->willReturn('bob');
+
         $channel = $this->createMock(Channel::class);
-        $channel->method('getSlug')->willReturn('general-channel');
-        $channel->method('isPrivate')->willReturn(false);
-        $channel->method('isWorkspaceChannel')->willReturn(false);
+        $channel->method('getSlug')->willReturn('secret-room');
+        $channel->method('isPrivate')->willReturn(true);
+        $channel->method('isDm')->willReturn(false);
+        $channel->method('getMembers')->willReturn(new ArrayCollection([$alice, $bob]));
 
         $hub
             ->expects($this->once())
             ->method('publish')
             ->with($this->callback(
                 static fn(Update $update) => (
-                    $update->getTopics() === ['http://test-mercure/public/general-channel']
+                    $update->getTopics() === [
+                        'http://test-mercure/users/alice',
+                        'http://test-mercure/users/bob',
+                    ]
                     && $update->getData() === 'test-data'
+                    && $update->isPrivate() === true
                 ),
             ));
         $this->bus->expects($this->never())->method('dispatch');

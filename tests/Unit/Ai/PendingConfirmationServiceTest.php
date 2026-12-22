@@ -23,8 +23,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Twig\Environment;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -76,7 +77,7 @@ class PendingConfirmationServiceTest extends TestCase
 
     private function createService(
         ?ToolRegistry $toolRegistry = null,
-        ?HubInterface $hub = null,
+        ?MessageBusInterface $bus = null,
         ?Environment $twig = null,
         ?MessageFormatter $messageFormatter = null,
         ?ArrayAdapter $cache = null,
@@ -85,21 +86,23 @@ class PendingConfirmationServiceTest extends TestCase
         ?RobotDmMessageService $robotDmMessageService = null,
         ?MercurePublisher $mercurePublisher = null,
     ): PendingConfirmationService {
-        $bus = $this->createStub(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $busMock = $bus;
+        if ($busMock === null) {
+            $busMock = $this->createStub(MessageBusInterface::class);
+            $busMock->method('dispatch')->willReturnCallback(static fn(object $msg): Envelope => new Envelope($msg));
+        }
         $translator = $this->createStub(\Symfony\Contracts\Translation\TranslatorInterface::class);
-        $hubMock = $hub ?? $this->createStub(HubInterface::class);
 
         return new PendingConfirmationService(
             $this->signer,
             $toolRegistry ?? new ToolRegistry([]),
-            $hubMock,
             $twig ?? $this->createStub(Environment::class),
             $messageFormatter ?? $this->createStub(MessageFormatter::class),
             $cache ?? new ArrayAdapter(),
             $llmRateLimiter ?? $this->createStub(LlmRateLimiter::class),
             $llmService ?? $this->createStub(LlmService::class),
             $robotDmMessageService ?? $this->createStub(RobotDmMessageService::class),
-            $mercurePublisher ?? new MercurePublisher($bus, 'roquette', $translator, $hubMock),
+            $mercurePublisher ?? new MercurePublisher($busMock, 'roquette', $translator),
         );
     }
 
@@ -225,8 +228,12 @@ class PendingConfirmationServiceTest extends TestCase
         $fakeTool = $this->createFakeTool();
         $toolRegistry = new ToolRegistry([$fakeTool]);
 
-        $hub = $this->createMock(HubInterface::class);
-        $hub->expects($this->once())->method('publish')->with(static::isInstanceOf(Update::class));
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus
+            ->expects($this->once())
+            ->method('dispatch')
+            ->with(static::isInstanceOf(Update::class))
+            ->willReturn(new Envelope(new \stdClass()));
 
         $twig = $this->createMock(Environment::class);
         $twig->expects($this->once())->method('render')->willReturn('<div>Sondage créé HTML</div>');
@@ -240,7 +247,7 @@ class PendingConfirmationServiceTest extends TestCase
         $cache = new ArrayAdapter();
         $service = $this->createService(
             toolRegistry: $toolRegistry,
-            hub: $hub,
+            bus: $bus,
             twig: $twig,
             messageFormatter: $formatter,
             cache: $cache,
@@ -286,7 +293,6 @@ class PendingConfirmationServiceTest extends TestCase
         $fakeTool = $this->createFakeTool();
         $toolRegistry = new ToolRegistry([$fakeTool]);
 
-        $hub = $this->createStub(HubInterface::class);
         $twig = $this->createStub(Environment::class);
         $formatter = $this->createStub(MessageFormatter::class);
 
@@ -319,7 +325,6 @@ class PendingConfirmationServiceTest extends TestCase
 
         $service = $this->createService(
             toolRegistry: $toolRegistry,
-            hub: $hub,
             twig: $twig,
             messageFormatter: $formatter,
             llmRateLimiter: $llmRateLimiter,

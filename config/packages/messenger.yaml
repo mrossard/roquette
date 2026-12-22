@@ -9,6 +9,8 @@ framework:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
                     stream: 'messages_high'
+                    group: 'symfony_high'
+                    consumer: 'worker_high'
                 retry_strategy:
                     max_retries: 3
                     delay: 1000
@@ -17,6 +19,8 @@ framework:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
                     stream: 'messages_low'
+                    group: 'symfony_low'
+                    consumer: 'worker_low'
                 retry_strategy:
                     max_retries: 1
                     delay: 5000

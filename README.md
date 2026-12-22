@@ -122,7 +122,7 @@ Voir [`DOC_UTILISATEUR.md`](DOC_UTILISATEUR.md) pour le guide complet.
 
 ## Déploiement
 
-- Image Docker : `dunglas/frankenphp:1.12.4-php8.5`
+- Image Docker : `dunglas/frankenphp:1.14.2-php8.5`
 - Build prod : `Dockerfile` ; Dev : `Dockerfile-dev` (Xdebug)
 - Migrations automatiques au démarrage
 - Supervisor pour FrankenPHP worker
