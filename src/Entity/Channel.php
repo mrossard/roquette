@@ -81,6 +81,9 @@ class Channel
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Message $parentMessage = null;
 
+    /**
+     * @var Collection<int, Message>
+     */
     #[ORM\OneToMany(targetEntity: Message::class, mappedBy: 'channel', fetch: 'EXTRA_LAZY')]
     private Collection $messages;
 
@@ -355,10 +358,9 @@ class Channel
         }
 
         $workspace = $this->workspace;
-        if ($workspace !== null && $workspace->getUserGroup() !== null) {
-            if ($workspace->getUserGroup()->isAdministrator($user)) {
-                return true;
-            }
+        $userGroup = $workspace?->getUserGroup();
+        if ($userGroup !== null && $userGroup->isAdministrator($user)) {
+            return true;
         }
 
         return false;

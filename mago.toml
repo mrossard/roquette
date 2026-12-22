@@ -7,7 +7,8 @@ php-version = "8.4.0"
 [source]
 workspace = "."
 paths = ["mate/src/", "src/", "tests/"]
-excludes = ["vendor"]
+includes = ["vendor"]
+excludes = []
 
 [source.glob]
 literal-separator = true
@@ -56,6 +57,7 @@ disallowed-type-instantiation = { enabled = true }
 sorted-integer-keys = { enabled = true }
 
 [analyzer]
+baseline = "mago-baseline.toml"
 plugins = []
 find-unused-definitions = true
 memoize-properties = true

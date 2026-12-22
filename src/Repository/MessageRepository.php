@@ -397,7 +397,7 @@ class MessageRepository extends ServiceEntityRepository
             ->select('m', 'author')
             ->join('m.author', 'author')
             ->where('m.channel = :channel')
-            ->andWhere('m.filePath IS NOT NULL')
+            ->andWhere('m.attachment.filePath IS NOT NULL')
             ->orderBy('m.id', 'DESC')
             ->setMaxResults($limit)
             ->setParameter('channel', $channel);
@@ -533,8 +533,8 @@ class MessageRepository extends ServiceEntityRepository
             ->select('m', 'author', 'channel')
             ->join('m.author', 'author')
             ->join('m.channel', 'channel')
-            ->where('m.moderationStatus IS NOT NULL')
-            ->andWhere('m.moderationStatus != :cleanStatus')
+            ->where('m.moderation.moderationStatus IS NOT NULL')
+            ->andWhere('m.moderation.moderationStatus != :cleanStatus')
             ->setParameter('cleanStatus', ModerationStatus::CLEAN->value)
             ->orderBy('m.createdAt', 'DESC')
             ->setFirstResult(($page - 1) * $perPage)
@@ -548,8 +548,8 @@ class MessageRepository extends ServiceEntityRepository
         return (int) $this
             ->createQueryBuilder('m')
             ->select('COUNT(m.id)')
-            ->where('m.moderationStatus IS NOT NULL')
-            ->andWhere('m.moderationStatus != :cleanStatus')
+            ->where('m.moderation.moderationStatus IS NOT NULL')
+            ->andWhere('m.moderation.moderationStatus != :cleanStatus')
             ->setParameter('cleanStatus', ModerationStatus::CLEAN->value)
             ->getQuery()
             ->getSingleScalarResult();

@@ -114,10 +114,11 @@ class PollOption
     public function hasVotedBy(User $user): bool
     {
         foreach ($this->votes as $vote) {
-            if ($vote->getUser()->getId() === $user->getId()) {
+            if ($vote->getUser()?->getId() === $user->getId()) {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -129,7 +130,7 @@ class PollOption
         $voters = new ArrayCollection();
         foreach ($this->votes as $vote) {
             $user = $vote->getUser();
-            if (!$voters->contains($user)) {
+            if ($user !== null && !$voters->contains($user)) {
                 $voters->add($user);
             }
         }

@@ -68,7 +68,7 @@ final class IndexMessagesCommand extends Command
             $qb
                 ->select('m.id')
                 ->from(Message::class, 'm')
-                ->where('(m.content IS NOT NULL AND m.content != \'\') OR m.filePath IS NOT NULL')
+                ->where('(m.content IS NOT NULL AND m.content != \'\') OR m.attachment.filePath IS NOT NULL')
                 ->andWhere('m.poll IS NULL')
                 ->orderBy('m.id', 'ASC')
                 ->setMaxResults($limit);

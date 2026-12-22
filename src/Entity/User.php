@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Entity\Embeddable\UserBan;
+use App\Entity\Embeddable\UserPreferences;
+use App\Entity\Embeddable\UserPresence;
 use App\Enum\UserLocale;
 use App\Enum\UserPresenceStatus;
 use App\Enum\UserTheme;
@@ -17,6 +20,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
+// @mago-expect lint:too-many-methods Facade accessors delegate to UserPreferences, UserPresence, and UserBan embeddables
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
@@ -69,19 +73,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column]
     private ?string $password = null;
 
-    #[ORM\Column(nullable: true)]
-    #[Assert\Range(min: 0, max: 360)]
-    private ?int $customHue = null;
-
     #[ORM\Column(length: 100, nullable: true)]
     #[Assert\Length(max: 100)]
     private ?string $displayName = null;
-
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $lastActiveAt = null;
-
-    #[ORM\Column(length: 20, nullable: true)]
-    private ?string $statusOverride = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $oauthId = null;
@@ -89,37 +83,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $oauthProvider = null;
 
-    #[ORM\Column(options: ['default' => true])]
-    private bool $mentionNotificationsEnabled = true;
-
-    #[ORM\Column(length: 10, options: ['default' => 'dark'])]
-    #[Assert\Choice(choices: ['dark', 'light'])]
-    private string $theme = 'dark';
-
-    #[ORM\Column(length: 10, options: ['default' => 'fr'])]
-    #[Assert\Choice(choices: ['fr', 'en'])]
-    private string $locale = 'fr';
-
     #[ORM\Column(options: ['default' => false])]
     private bool $admin = false;
 
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $bannedAt = null;
+    #[ORM\Embedded(class: UserPreferences::class, columnPrefix: false)]
+    #[Assert\Valid]
+    private UserPreferences $preferences;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $bannedReason = null;
+    #[ORM\Embedded(class: UserPresence::class, columnPrefix: false)]
+    #[Assert\Valid]
+    private UserPresence $presence;
+
+    #[ORM\Embedded(class: UserBan::class, columnPrefix: false)]
+    #[Assert\Valid]
+    private UserBan $ban;
 
     /**
      * @var Collection<int, Channel>
      */
     #[ORM\ManyToMany(targetEntity: Channel::class, mappedBy: 'members')]
     private Collection $privateChannels;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $channelOrder = null;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $favoriteChannelIds = null;
 
     /**
      * @var Collection<int, Message>
@@ -146,55 +129,78 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         $this->savedMessages = new ArrayCollection();
         $this->reactions = new ArrayCollection();
         $this->workspaces = new ArrayCollection();
+        $this->preferences = new UserPreferences();
+        $this->presence = new UserPresence();
+        $this->ban = new UserBan();
     }
 
+    public function getPreferences(): UserPreferences
+    {
+        return $this->preferences;
+    }
+
+    public function getPresence(): UserPresence
+    {
+        return $this->presence;
+    }
+
+    public function getBan(): UserBan
+    {
+        return $this->ban;
+    }
+
+    /**
+     * @return list<int>|null
+     */
     public function getChannelOrder(): ?array
     {
-        return $this->channelOrder;
+        return $this->preferences->getChannelOrder();
     }
 
+    /**
+     * @param list<int>|null $channelOrder
+     */
     public function setChannelOrder(?array $channelOrder): static
     {
-        $this->channelOrder = $channelOrder;
+        $this->preferences->setChannelOrder($channelOrder);
 
         return $this;
     }
 
+    /**
+     * @return list<int>
+     */
     public function getFavoriteChannelIds(): array
     {
-        return $this->favoriteChannelIds ?? [];
+        return $this->preferences->getFavoriteChannelIds();
     }
 
+    /**
+     * @param list<int>|null $favoriteChannelIds
+     */
     public function setFavoriteChannelIds(?array $favoriteChannelIds): static
     {
-        $this->favoriteChannelIds = $favoriteChannelIds;
+        $this->preferences->setFavoriteChannelIds($favoriteChannelIds);
 
         return $this;
     }
 
     public function isChannelFavorite(Channel $channel): bool
     {
-        return in_array($channel->getId(), $this->getFavoriteChannelIds(), true);
+        return $this->preferences->isChannelFavorite($channel);
     }
 
     public function addFavoriteChannel(Channel $channel): static
     {
-        $favorites = $this->getFavoriteChannelIds();
-        if (!in_array($channel->getId(), $favorites, true)) {
-            $favorites[] = $channel->getId();
-            $this->setFavoriteChannelIds($favorites);
-        }
+        $this->preferences->addFavoriteChannel($channel);
+
         return $this;
     }
 
     public function removeFavoriteChannel(Channel $channel): static
     {
-        $favorites = $this->getFavoriteChannelIds();
-        $key = array_search($channel->getId(), $favorites, true);
-        if ($key !== false) {
-            unset($favorites[$key]);
-            $this->setFavoriteChannelIds(array_values($favorites));
-        }
+        $this->preferences->removeFavoriteChannel($channel);
+
         return $this;
     }
 
@@ -210,57 +216,51 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
 
     public function getHue(): int
     {
-        return $this->customHue ?? (abs(crc32($this->username ?? '')) % 360);
+        return $this->preferences->getHueForUsername($this->username);
     }
 
     public function getCustomHue(): ?int
     {
-        return $this->customHue;
+        return $this->preferences->getCustomHue();
     }
 
     public function setCustomHue(?int $customHue): static
     {
-        $this->customHue = $customHue;
+        $this->preferences->setCustomHue($customHue);
 
         return $this;
     }
 
     public function getTheme(): string
     {
-        return $this->theme;
+        return $this->preferences->getTheme();
     }
 
     public function getThemeEnum(): UserTheme
     {
-        return UserTheme::tryFrom($this->theme) ?? UserTheme::DARK;
+        return $this->preferences->getThemeEnum();
     }
 
     public function setTheme(UserTheme|string $theme): static
     {
-        $val = $theme instanceof UserTheme ? $theme->value : $theme;
-        if (UserTheme::tryFrom($val) !== null) {
-            $this->theme = $val;
-        }
+        $this->preferences->setTheme($theme);
 
         return $this;
     }
 
     public function getLocale(): string
     {
-        return $this->locale;
+        return $this->preferences->getLocale();
     }
 
     public function getLocaleEnum(): UserLocale
     {
-        return UserLocale::tryFrom($this->locale) ?? UserLocale::FR;
+        return $this->preferences->getLocaleEnum();
     }
 
     public function setLocale(UserLocale|string $locale): static
     {
-        $val = $locale instanceof UserLocale ? $locale->value : $locale;
-        if (UserLocale::tryFrom($val) !== null) {
-            $this->locale = $val;
-        }
+        $this->preferences->setLocale($locale);
 
         return $this;
     }
@@ -279,31 +279,31 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
 
     public function getBannedAt(): ?\DateTimeImmutable
     {
-        return $this->bannedAt;
+        return $this->ban->getBannedAt();
     }
 
     public function setBannedAt(?\DateTimeImmutable $bannedAt): static
     {
-        $this->bannedAt = $bannedAt;
+        $this->ban->setBannedAt($bannedAt);
 
         return $this;
     }
 
     public function getBannedReason(): ?string
     {
-        return $this->bannedReason;
+        return $this->ban->getBannedReason();
     }
 
     public function setBannedReason(?string $bannedReason): static
     {
-        $this->bannedReason = $bannedReason;
+        $this->ban->setBannedReason($bannedReason);
 
         return $this;
     }
 
     public function isBanned(): bool
     {
-        return $this->bannedAt !== null;
+        return $this->ban->isBanned();
     }
 
     public function getDisplayName(): ?string
@@ -371,10 +371,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
      * A visual identifier that represents this user.
      *
      * @see UserInterface
+     *
+     * @return non-empty-string
      */
     public function getUserIdentifier(): string
     {
-        return (string) $this->username;
+        $identifier = (string) $this->username;
+        if ($identifier === '') {
+            throw new \LogicException('User identifier cannot be empty.');
+        }
+
+        return $identifier;
     }
 
     /**
@@ -392,7 +399,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
             $roles[] = 'ROLE_ADMIN';
         }
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
     /**
@@ -442,6 +449,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
             $this->privateChannels->add($privateChannel);
             $privateChannel->addMember($this);
         }
+
         return $this;
     }
 
@@ -450,69 +458,52 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         if ($this->privateChannels->removeElement($privateChannel)) {
             $privateChannel->removeMember($this);
         }
+
         return $this;
     }
 
     public function getLastActiveAt(): ?\DateTimeImmutable
     {
-        return $this->lastActiveAt;
+        return $this->presence->getLastActiveAt();
     }
 
     public function setLastActiveAt(?\DateTimeImmutable $lastActiveAt): static
     {
-        $this->lastActiveAt = $lastActiveAt;
+        $this->presence->setLastActiveAt($lastActiveAt);
 
         return $this;
     }
 
     public function getStatusOverride(): ?string
     {
-        return $this->statusOverride;
+        return $this->presence->getStatusOverride();
     }
 
     public function getPresenceStatusOverride(): ?UserPresenceStatus
     {
-        return $this->statusOverride !== null ? UserPresenceStatus::tryFrom($this->statusOverride) : null;
+        return $this->presence->getStatusOverrideEnum();
     }
 
     public function setStatusOverride(UserPresenceStatus|string|null $statusOverride): static
     {
-        $this->statusOverride = $statusOverride instanceof UserPresenceStatus
-            ? $statusOverride->value
-            : $statusOverride;
+        $this->presence->setStatusOverride($statusOverride);
 
         return $this;
     }
 
     public function getStatus(): string
     {
-        if ($this->statusOverride !== null && $this->statusOverride !== UserPresenceStatus::AUTO->value) {
-            return $this->statusOverride;
-        }
-
-        if ($this->lastActiveAt !== null) {
-            if ($this->lastActiveAt->getTimestamp() > (time() - 300)) {
-                return UserPresenceStatus::ONLINE->value;
-            }
-        }
-
-        return UserPresenceStatus::OFFLINE->value;
+        return $this->presence->getStatus();
     }
 
     public function getPresenceStatus(): UserPresenceStatus
     {
-        return UserPresenceStatus::tryFrom($this->getStatus()) ?? UserPresenceStatus::OFFLINE;
+        return $this->presence->getStatusEnum();
     }
 
     public function getStatusLabel(): string
     {
-        return match ($this->getStatus()) {
-            UserPresenceStatus::ONLINE->value => 'status.online',
-            UserPresenceStatus::AWAY->value => 'status.away',
-            UserPresenceStatus::BUSY->value => 'status.busy',
-            UserPresenceStatus::OFFLINE->value => 'status.offline',
-            default => 'status.offline',
-        };
+        return $this->presence->getStatusLabel();
     }
 
     public function getOauthId(): ?string
@@ -541,12 +532,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
 
     public function isMentionNotificationsEnabled(): bool
     {
-        return $this->mentionNotificationsEnabled;
+        return $this->preferences->isMentionNotificationsEnabled();
     }
 
     public function setMentionNotificationsEnabled(bool $mentionNotificationsEnabled): static
     {
-        $this->mentionNotificationsEnabled = $mentionNotificationsEnabled;
+        $this->preferences->setMentionNotificationsEnabled($mentionNotificationsEnabled);
 
         return $this;
     }
@@ -629,7 +620,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
 
     private function generateSlug(string $username): string
     {
-        $slug = preg_replace('/[^a-z0-9]+/i', '-', $username);
+        $slug = (string) preg_replace('/[^a-z0-9]+/i', '-', $username);
 
         return trim(strtolower($slug), '-');
     }

@@ -178,22 +178,33 @@ export function initConfirmModals() {
         });
     });
 
-    // Intercept standard form submissions with data-confirm
+    // Intercept standard & hx-boosted form submissions with data-confirm in capture phase
+    // so HTMX's target-phase boosted submit listener cannot fire before user confirmation.
     document.addEventListener('submit', function (evt) {
         const form = evt.target;
-        if (form.hasAttribute('data-confirm')) {
-            const message = form.getAttribute('data-confirm');
-            if (!form.dataset.confirmed) {
-                evt.preventDefault();
-                showCustomConfirm(message, function () {
-                    form.dataset.confirmed = 'true';
-                    form.submit();
-                });
-            } else {
-                delete form.dataset.confirmed;
-            }
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm')) {
+            return;
         }
-    });
+
+        if (form.dataset.confirmed === 'true') {
+            delete form.dataset.confirmed;
+            return;
+        }
+
+        evt.preventDefault();
+        evt.stopImmediatePropagation();
+
+        const message = form.getAttribute('data-confirm') || '';
+        const submitter = evt.submitter instanceof HTMLElement ? evt.submitter : undefined;
+        showCustomConfirm(message, function () {
+            form.dataset.confirmed = 'true';
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitter);
+            } else {
+                form.submit();
+            }
+        });
+    }, true);
 }
 
 /**

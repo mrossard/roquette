@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Entity\Embeddable\MessageAttachment;
+use App\Entity\Embeddable\MessageModeration;
+use App\Entity\Embeddable\MessageTaskMetadata;
 use App\Enum\ModerationStatus;
 use App\Enum\TaskPriority;
 use App\Repository\MessageRepository;
@@ -39,29 +42,23 @@ class Message
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $formattedContent = null;
 
-    #[ORM\Column(length: 20, nullable: true)]
-    private ?string $virusScanStatus = null;
-
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    #[Assert\Length(max: 255)]
-    private ?string $fileName = null;
+    #[ORM\Embedded(class: MessageAttachment::class, columnPrefix: false)]
+    #[Assert\Valid]
+    private MessageAttachment $attachment;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    #[Assert\Length(max: 255)]
-    private ?string $filePath = null;
+    #[ORM\Embedded(class: MessageModeration::class, columnPrefix: false)]
+    #[Assert\Valid]
+    private MessageModeration $moderation;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $fileSize = null;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    #[Assert\Length(max: 255)]
-    private ?string $mimeType = null;
+    #[ORM\Embedded(class: MessageTaskMetadata::class, columnPrefix: false)]
+    #[Assert\Valid]
+    private MessageTaskMetadata $taskMetadata;
 
     #[ORM\ManyToOne(inversedBy: 'messages')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -75,6 +72,9 @@ class Message
     #[JoinColumn(name: 'parent_message_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Message $parentMessage = null;
 
+    /**
+     * @var Collection<int, Message>
+     */
     #[ORM\OneToMany(targetEntity: Message::class, mappedBy: 'parentMessage')]
     private Collection $replies;
 
@@ -84,6 +84,9 @@ class Message
     #[ORM\Column(length: 2048, nullable: true)]
     private ?string $customAuthorAvatar = null;
 
+    /**
+     * @var Collection<int, Reaction>
+     */
     #[ORM\OneToMany(targetEntity: Reaction::class, mappedBy: 'message', orphanRemoval: true)]
     private Collection $reactions;
 
@@ -91,6 +94,7 @@ class Message
     #[ORM\JoinColumn(name: 'poll_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Poll $poll = null;
 
+    /** @mago-expect analysis:unused-property Mapped for Doctrine PostgreSQL FTS column */
     #[ORM\Column(name: 'content_tsvector', type: 'text', nullable: true, insertable: false, updatable: false)]
     private ?string $contentTsvector = null;
 
@@ -102,33 +106,29 @@ class Message
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $assignedTo = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $dueAt = null;
-
-    #[ORM\Column(length: 20, nullable: true)]
-    #[Assert\Choice(choices: ['low', 'medium', 'high', 'urgent'])]
-    private ?string $priority = null;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $labels = null;
-
-    #[ORM\Column(length: 30, nullable: true)]
-    private ?string $moderationStatus = null;
-
-    #[ORM\Column(type: 'text', nullable: true)]
-    private ?string $moderationReason = null;
-
-    #[ORM\Column(type: 'text', nullable: true)]
-    private ?string $originalContent = null;
-
-    #[ORM\Column(options: ['default' => false])]
-    private bool $isCompleted = false;
-
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->reactions = new ArrayCollection();
         $this->replies = new ArrayCollection();
+        $this->attachment = new MessageAttachment();
+        $this->moderation = new MessageModeration();
+        $this->taskMetadata = new MessageTaskMetadata();
+    }
+
+    public function getAttachment(): MessageAttachment
+    {
+        return $this->attachment;
+    }
+
+    public function getModeration(): MessageModeration
+    {
+        return $this->moderation;
+    }
+
+    public function getTaskMetadata(): MessageTaskMetadata
+    {
+        return $this->taskMetadata;
     }
 
     public function getId(): ?int
@@ -144,6 +144,7 @@ class Message
     public function setContent(?string $content): static
     {
         $this->content = $content;
+
         return $this;
     }
 
@@ -155,6 +156,7 @@ class Message
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
+
         return $this;
     }
 
@@ -166,6 +168,7 @@ class Message
     public function setChannel(?Channel $channel): static
     {
         $this->channel = $channel;
+
         return $this;
     }
 
@@ -177,6 +180,7 @@ class Message
     public function setAuthor(?User $author): static
     {
         $this->author = $author;
+
         return $this;
     }
 
@@ -200,50 +204,55 @@ class Message
     public function setUpdatedAt(?\DateTimeImmutable $updatedAt): static
     {
         $this->updatedAt = $updatedAt;
+
         return $this;
     }
 
     public function getFileName(): ?string
     {
-        return $this->fileName;
+        return $this->attachment->getFileName();
     }
 
     public function setFileName(?string $fileName): static
     {
-        $this->fileName = $fileName;
+        $this->attachment->setFileName($fileName);
+
         return $this;
     }
 
     public function getFilePath(): ?string
     {
-        return $this->filePath;
+        return $this->attachment->getFilePath();
     }
 
     public function setFilePath(?string $filePath): static
     {
-        $this->filePath = $filePath;
+        $this->attachment->setFilePath($filePath);
+
         return $this;
     }
 
     public function getFileSize(): ?int
     {
-        return $this->fileSize;
+        return $this->attachment->getFileSize();
     }
 
     public function setFileSize(?int $fileSize): static
     {
-        $this->fileSize = $fileSize;
+        $this->attachment->setFileSize($fileSize);
+
         return $this;
     }
 
     public function getMimeType(): ?string
     {
-        return $this->mimeType;
+        return $this->attachment->getMimeType();
     }
 
     public function setMimeType(?string $mimeType): static
     {
-        $this->mimeType = $mimeType;
+        $this->attachment->setMimeType($mimeType);
+
         return $this;
     }
 
@@ -262,12 +271,17 @@ class Message
 
     /**
      * Returns an array of reactions grouped by emoji.
+     *
+     * @return array<string, array{count: int, usernames: list<string>, reactorUsernames: list<string>, hasReacted: bool}>
      */
     public function getGroupedReactions(?User $currentUser = null): array
     {
         $grouped = [];
         foreach ($this->reactions as $reaction) {
             $emoji = $reaction->getEmoji();
+            if ($emoji === null) {
+                continue;
+            }
             if (!array_key_exists($emoji, $grouped)) {
                 $grouped[$emoji] = [
                     'count' => 0,
@@ -278,15 +292,18 @@ class Message
             }
             $grouped[$emoji]['count']++;
             $user = $reaction->getUser();
-            $grouped[$emoji]['usernames'][] =
-                $user->getDisplayName() !== null && $user->getDisplayName() !== ''
-                    ? $user->getDisplayName()
-                    : $user->getUsername();
-            $grouped[$emoji]['reactorUsernames'][] = $reaction->getUser()->getUsername();
-            if ($currentUser && $reaction->getUser()->getId() === $currentUser->getId()) {
-                $grouped[$emoji]['hasReacted'] = true;
+            if ($user !== null) {
+                $displayName = $user->getDisplayName();
+                $username = $user->getUsername() ?? '';
+                $grouped[$emoji]['usernames'][] =
+                    $displayName !== null && $displayName !== '' ? $displayName : $username;
+                $grouped[$emoji]['reactorUsernames'][] = $username;
+                if ($currentUser !== null && $user->getId() === $currentUser->getId()) {
+                    $grouped[$emoji]['hasReacted'] = true;
+                }
             }
         }
+
         return $grouped;
     }
 
@@ -301,6 +318,7 @@ class Message
             $poll->setMessage($this);
         }
         $this->poll = $poll;
+
         return $this;
     }
 
@@ -355,12 +373,12 @@ class Message
 
     public function getVirusScanStatus(): ?string
     {
-        return $this->virusScanStatus;
+        return $this->attachment->getVirusScanStatus();
     }
 
     public function setVirusScanStatus(?string $virusScanStatus): static
     {
-        $this->virusScanStatus = $virusScanStatus;
+        $this->attachment->setVirusScanStatus($virusScanStatus);
 
         return $this;
     }
@@ -391,97 +409,101 @@ class Message
 
     public function getDueAt(): ?\DateTimeImmutable
     {
-        return $this->dueAt;
+        return $this->taskMetadata->getDueAt();
     }
 
     public function setDueAt(?\DateTimeImmutable $dueAt): static
     {
-        $this->dueAt = $dueAt;
+        $this->taskMetadata->setDueAt($dueAt);
 
         return $this;
     }
 
     public function getPriority(): ?string
     {
-        return $this->priority;
+        return $this->taskMetadata->getPriority();
     }
 
     public function getPriorityEnum(): ?TaskPriority
     {
-        return $this->priority !== null ? TaskPriority::tryFrom($this->priority) : null;
+        return $this->taskMetadata->getPriorityEnum();
     }
 
     public function setPriority(TaskPriority|string|null $priority): static
     {
-        $this->priority = $priority instanceof TaskPriority ? $priority->value : $priority;
+        $this->taskMetadata->setPriority($priority);
 
         return $this;
     }
 
+    /**
+     * @return list<string>|null
+     */
     public function getLabels(): ?array
     {
-        return $this->labels;
+        return $this->taskMetadata->getLabels();
     }
 
+    /**
+     * @param list<string>|null $labels
+     */
     public function setLabels(?array $labels): static
     {
-        $this->labels = $labels;
+        $this->taskMetadata->setLabels($labels);
 
         return $this;
     }
 
     public function isCompleted(): bool
     {
-        return $this->isCompleted;
+        return $this->taskMetadata->isCompleted();
     }
 
     // @mago-expect no-boolean-flag-parameter
     public function setIsCompleted(bool $isCompleted): static
     {
-        $this->isCompleted = $isCompleted;
+        $this->taskMetadata->setIsCompleted($isCompleted);
 
         return $this;
     }
 
     public function getModerationStatus(): ?string
     {
-        return $this->moderationStatus;
+        return $this->moderation->getModerationStatus();
     }
 
     public function getModerationStatusEnum(): ?ModerationStatus
     {
-        return $this->moderationStatus !== null ? ModerationStatus::tryFrom($this->moderationStatus) : null;
+        return $this->moderation->getStatusEnum();
     }
 
     public function setModerationStatus(ModerationStatus|string|null $moderationStatus): static
     {
-        $this->moderationStatus = $moderationStatus instanceof ModerationStatus
-            ? $moderationStatus->value
-            : $moderationStatus;
+        $this->moderation->setModerationStatus($moderationStatus);
 
         return $this;
     }
 
     public function getModerationReason(): ?string
     {
-        return $this->moderationReason;
+        return $this->moderation->getModerationReason();
     }
 
     public function setModerationReason(?string $moderationReason): static
     {
-        $this->moderationReason = $moderationReason;
+        $this->moderation->setModerationReason($moderationReason);
 
         return $this;
     }
 
     public function getOriginalContent(): ?string
     {
-        return $this->originalContent;
+        return $this->moderation->getOriginalContent();
     }
 
     public function setOriginalContent(?string $originalContent): static
     {
-        $this->originalContent = $originalContent;
+        $this->moderation->setOriginalContent($originalContent);
 
         return $this;
     }

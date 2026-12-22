@@ -68,6 +68,7 @@ jobs:
       run: |
         vendor/bin/mago fmt --check
         vendor/bin/mago lint src tests
+        vendor/bin/mago analyze
         bin/console lint:twig --env=test --no-interaction templates
         bin/console lint:yaml --parse-tags config translations
         bin/console lint:container --env=test --no-interaction
