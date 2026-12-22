@@ -881,3 +881,7 @@ Espaces: Workspaces
 "Ex: GitHub, GitLab, Alerting...": "Ex: GitHub, GitLab, Alerting..."
 "Aucun groupe abonné pour le moment.": "No subscribed groups yet."
 "Activez ou désactivez les fonctionnalités avancées pour ce canal.": "Enable or disable advanced features for this channel."
+"Message direct": "Direct message"
+"%name% (discussion de %parent%)": "%name% (thread from %parent%)"
+"%count% message(s) à modérer": "%count% message(s) to moderate"
+"Désolé, une erreur est survenue lors de la communication avec le robot d'aide. Veuillez réessayer dans un instant.": "Sorry, an error occurred while communicating with the assistant. Please try again in a moment."

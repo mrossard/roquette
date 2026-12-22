@@ -20,16 +20,17 @@
  *     package_specifier?: string, // Remote "package-name/path" specifier, defaults to the import name
  *     type?: 'js'|'css'|'json',
  *     entrypoint?: bool,
+ *     esm?: bool,                 // Whether jsDelivr's ESM build is used, defaults to true
  * }>
  */
 return [
+    '@kurkle/color' => ['version' => '0.6.6'],
     'app' => ['path' => './assets/app.js', 'entrypoint' => true],
-    'htmx.org' => ['version' => '2.0.7'],
-    'highlight.js' => ['version' => '11.11.1'],
-    'idiomorph' => ['version' => '0.7.4'],
-    'frankenphp-hot-reload' => ['version' => '1.0.1'],
+    'chart.js/auto' => ['version' => '4.6.3'],
+    'frankenphp-hot-reload' => ['version' => '1.0.2'],
+    'highlight.js' => ['version' => '11.13.0'],
     'htmx-ext-sse' => ['version' => '2.2.4'],
+    'htmx.org' => ['version' => '2.0.11'],
+    'idiomorph' => ['version' => '0.8.0'],
     'sortablejs' => ['version' => '1.15.7'],
-    'chart.js/auto' => ['version' => '4.5.1'],
-    '@kurkle/color' => ['version' => '0.3.4'],
 ];

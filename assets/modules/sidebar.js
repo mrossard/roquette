@@ -1,5 +1,7 @@
 import Sortable from 'sortablejs';
 
+const boundHideCompletedBtns = new WeakSet();
+
 /**
  * Met à jour la date/heure du dernier message affichée sur un lien de canal.
  *
@@ -218,8 +220,8 @@ export function initHideCompletedTasks() {
         btn.classList.remove('active');
     }
 
-    if (btn.dataset.listenerBound === 'true') return;
-    btn.dataset.listenerBound = 'true';
+    if (boundHideCompletedBtns.has(btn)) return;
+    boundHideCompletedBtns.add(btn);
 
     btn.addEventListener('click', () => {
         const active = feed.classList.toggle('hide-todo-completed');

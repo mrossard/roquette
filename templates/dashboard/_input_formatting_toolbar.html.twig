@@ -37,14 +37,14 @@
 
     <div class="toolbar-tabs" style="margin-left: auto; display: flex; gap: 4px;">
         <button type="button" class="btn-format active" id="message-btn-edit-tab"
-                hx-on:click="this.closest('.chat-message-form').classList.remove('show-preview')"
+                data-composer-mode="edit"
                 title="{{ 'Écrire'|trans }}">{{ 'Écrire'|trans }}</button>
         <button type="button" class="btn-format" id="message-btn-preview-tab"
                 hx-post="{{ path('app_api_message_preview') }}"
                 hx-include="#message"
                 hx-target="#message-preview"
                 hx-swap="innerHTML transition:false"
-                hx-on:click="this.closest('.chat-message-form').classList.add('show-preview')"
+                data-composer-mode="preview"
                 title="{{ 'Aperçu'|trans }}">{{ 'Aperçu'|trans }}</button>
     </div>
 </div>

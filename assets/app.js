@@ -23,6 +23,7 @@ import { initReactionPicker } from './modules/reaction-picker.js';
 import { initFileUploadUi } from './modules/file-upload-ui.js';
 import { initMetricsCharts } from './modules/metrics-charts.js';
 import { initToastNotifications } from './modules/toast.js';
+import { initHtmxActions } from './modules/htmx-actions.js';
 
 // Expose htmx globally
 window.htmx = htmx;
@@ -55,6 +56,7 @@ initReactionPicker();
 initFileUploadUi();
 initMetricsCharts();
 initToastNotifications();
+initHtmxActions();
 
 function checkJumpToMessage() {
     const urlParams = new URLSearchParams(window.location.search);

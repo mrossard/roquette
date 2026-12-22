@@ -214,10 +214,13 @@ class MercurePublisher
         string $messageText,
         string $renderedHtml,
     ): void {
-        $channelName = $channel->isDm() ? 'Message direct' : '#' . $channel->getName();
+        $channelName = $channel->isDm() ? $this->translator->trans('Message direct') : '#' . $channel->getName();
         if ($channel->isSubChannel() && $channel->getParentMessage() !== null) {
             $parentChannelName = '#' . $channel->getParentMessage()->getChannel()->getName();
-            $channelName .= ' (discussion de ' . $parentChannelName . ')';
+            $channelName = $this->translator->trans('%name% (discussion de %parent%)', [
+                '%name%' => $channelName,
+                '%parent%' => $parentChannelName,
+            ]);
         }
 
         $content = $this->buildContentSummary($message);

@@ -2,6 +2,7 @@ import { getFreshCsrfToken, fetchWithCsrf } from './csrf.js';
 import { logger } from './logger.js';
 
 const trans = (key) => (window.AppTranslations && window.AppTranslations[key]) || key;
+const initializedNotificationBtns = new WeakSet();
 
 function isCurrentUserBusy() {
     const statusBadge = document.getElementById('mercure-status');
@@ -256,10 +257,10 @@ export function setupNotificationHeaderButton() {
 
     updateButtonUI();
 
-    if (btn.dataset.notificationInitialized === 'true') {
+    if (initializedNotificationBtns.has(btn)) {
         return;
     }
-    btn.dataset.notificationInitialized = 'true';
+    initializedNotificationBtns.add(btn);
 
     btn.addEventListener('click', (e) => {
         e.preventDefault();

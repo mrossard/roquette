@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="app-env" content="{{ app.environment }}">
-        <meta name="htmx-config" content='{"historyCacheSize": 0, "globalViewTransitions": true}'>
+        <meta name="htmx-config" content='{"historyCacheSize": 0, "globalViewTransitions": true, "allowEval": false}'>
         {% if app.user %}
             <meta name="csrf-token" content="{{ csrf_token('app') }}">
             <meta name="vapid-public-key" content="{{ vapid_public_key }}">
@@ -68,6 +68,8 @@
                 "Commandes disponibles": "{{ 'Commandes disponibles'|trans|escape('js') }}",
                 "Aucun résultat": "{{ 'Aucun résultat'|trans|escape('js') }}",
                 "Poser une question à l'Assistant Roquette": "{{ 'Poser une question à l\'Assistant Roquette'|trans|escape('js') }}",
+                "Créer un sondage interactif via l'IA": "{{ 'Créer un sondage interactif via l\'IA'|trans|escape('js') }}",
+                "%count% message(s) à modérer": "{{ '%count% message(s) à modérer'|trans|escape('js') }}",
 
                 "Envoyer le shrug ¯\\_(ツ)_/¯": "{{ 'Envoyer le shrug ¯\\_(ツ)_/¯'|trans|escape('js') }}",
                 "Action": "{{ 'Action'|trans|escape('js') }}",

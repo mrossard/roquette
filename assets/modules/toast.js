@@ -24,7 +24,10 @@ export function showToast(message, type = 'info') {
 
     const toast = document.createElement('div');
     toast.className = `toast-notification toast-${type}`;
-    toast.innerHTML = `<span class="toast-message">${message}</span>`;
+    const msgSpan = document.createElement('span');
+    msgSpan.className = 'toast-message';
+    msgSpan.textContent = String(message);
+    toast.appendChild(msgSpan);
 
     container.appendChild(toast);
 

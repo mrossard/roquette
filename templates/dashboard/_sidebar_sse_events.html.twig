@@ -3,5 +3,5 @@
      hx-get="{{ path('app_sidebar_workspace_selector') }}"
      hx-target=".sidebar-workspace-selector"
      hx-swap="outerHTML"
-     hx-vals='js:{channel: document.getElementById("mercure-status")?.getAttribute("data-active-channel-slug") || ""}'>
+     data-include-active-channel="true">
 </div>

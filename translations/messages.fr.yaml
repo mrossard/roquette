@@ -881,3 +881,7 @@ Espaces: Espaces
 "Ex: GitHub, GitLab, Alerting...": "Ex: GitHub, GitLab, Alerting..."
 "Aucun groupe abonné pour le moment.": "Aucun groupe abonné pour le moment."
 "Activez ou désactivez les fonctionnalités avancées pour ce canal.": "Activez ou désactivez les fonctionnalités avancées pour ce canal."
+"Message direct": "Message direct"
+"%name% (discussion de %parent%)": "%name% (discussion de %parent%)"
+"%count% message(s) à modérer": "%count% message(s) à modérer"
+"Désolé, une erreur est survenue lors de la communication avec le robot d'aide. Veuillez réessayer dans un instant.": "Désolé, une erreur est survenue lors de la communication avec le robot d'aide. Veuillez réessayer dans un instant."

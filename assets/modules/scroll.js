@@ -1,6 +1,8 @@
 // Preserve scroll position when loading older messages (prepending to top of #live-feed)
 let loadMoreScrollTracker = null;
 export let wasAtBottom = true;
+const imageListenerFeeds = new WeakSet();
+const scrollListenerFeeds = new WeakSet();
 
 document.body.addEventListener('htmx:beforeSwap', (evt) => {
     const target = evt.detail.target;
@@ -63,8 +65,8 @@ export function initializeChannelScroll() {
     setTimeout(performScroll, 150);
 
     // Bind capturing image load/error listeners once
-    if (!feed.dataset.imageListenersBound) {
-        feed.dataset.imageListenersBound = 'true';
+    if (!imageListenerFeeds.has(feed)) {
+        imageListenerFeeds.add(feed);
 
         const onImageLoad = (event) => {
             if (event.target && event.target.tagName === 'IMG') {
@@ -77,8 +79,8 @@ export function initializeChannelScroll() {
     }
 
     // Bind scroll listener to track user scroll position
-    if (!feed.dataset.scrollListenersBound) {
-        feed.dataset.scrollListenersBound = 'true';
+    if (!scrollListenerFeeds.has(feed)) {
+        scrollListenerFeeds.add(feed);
         feed.addEventListener('scroll', () => {
             const isAtBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 50;
             wasAtBottom = isAtBottom;

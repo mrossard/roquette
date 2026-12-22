@@ -105,15 +105,20 @@ export function handleModerationCountChanged(data) {
     // 1. Header moderation alert button
     const headerAlertContainer = document.getElementById('header-moderation-alert');
     if (headerAlertContainer) {
+        headerAlertContainer.textContent = '';
         if (count > 0) {
             const titleText = window.trans ? window.trans('%count% message(s) à modérer', {'%count%': count}) : `${count} message(s) à modérer`;
-            headerAlertContainer.innerHTML = `
-                <a href="/admin/moderation" class="btn-moderation-alert" title="${titleText}" hx-boost="false">
-                    🛡️ <span class="badge-count">${count}</span>
-                </a>
-            `;
-        } else {
-            headerAlertContainer.innerHTML = '';
+            const link = document.createElement('a');
+            link.href = '/admin/moderation';
+            link.className = 'btn-moderation-alert';
+            link.title = titleText;
+            link.setAttribute('hx-boost', 'false');
+            link.appendChild(document.createTextNode('🛡️ '));
+            const badge = document.createElement('span');
+            badge.className = 'badge-count';
+            badge.textContent = String(count);
+            link.appendChild(badge);
+            headerAlertContainer.appendChild(link);
         }
     }
 
@@ -249,13 +254,28 @@ export function showOfflineBanner(show, text = 'Connexion avec le serveur perdue
             }
         }
         if (banner) {
-            banner.innerHTML = `
-                <div class="offline-banner-content">
-                    <span class="offline-banner-icon">⚠️</span>
-                    <span class="offline-banner-text">${text}</span>
-                </div>
-                <button class="offline-reconnect-btn" onclick="window.manualReconnect(this)">${window.trans('Reconnexion')}</button>
-            `;
+            banner.textContent = '';
+
+            const content = document.createElement('div');
+            content.className = 'offline-banner-content';
+
+            const icon = document.createElement('span');
+            icon.className = 'offline-banner-icon';
+            icon.textContent = '⚠️';
+
+            const label = document.createElement('span');
+            label.className = 'offline-banner-text';
+            label.textContent = String(text);
+
+            content.append(icon, label);
+
+            const reconnectBtn = document.createElement('button');
+            reconnectBtn.type = 'button';
+            reconnectBtn.className = 'offline-reconnect-btn';
+            reconnectBtn.textContent = window.trans('Reconnexion');
+            reconnectBtn.addEventListener('click', () => manualReconnect(reconnectBtn));
+
+            banner.append(content, reconnectBtn);
             banner.style.display = 'flex';
         }
     } else {

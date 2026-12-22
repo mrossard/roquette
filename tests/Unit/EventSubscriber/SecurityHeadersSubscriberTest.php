@@ -37,6 +37,8 @@ class SecurityHeadersSubscriberTest extends TestCase
 
         $csp = $headers->get('Content-Security-Policy');
         static::assertStringContainsString("default-src 'self' data:;", $csp);
+        static::assertStringContainsString("script-src 'self' 'unsafe-inline';", $csp);
+        static::assertStringNotContainsString('unsafe-eval', $csp);
         static::assertStringContainsString('http://localhost:3000', $csp);
         static::assertStringContainsString('http://localhost:8080', $csp);
     }

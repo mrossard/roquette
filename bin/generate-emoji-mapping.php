@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * Generates emoji-aliases.js and EmojiMapping.php from the canonical
- * source file assets/emoji-aliases.json.
+ * Generates assets/modules/emoji-aliases.js and src/Service/EmojiMapping.php from the canonical
+ * source file assets/modules/emoji-aliases.json.
  *
  * Usage: php bin/generate-emoji-mapping.php
  */
 
-$jsonPath = __DIR__.'/../assets/emoji-aliases.json';
-$jsPath = __DIR__.'/../assets/emoji-aliases.js';
+$jsonPath = __DIR__.'/../assets/modules/emoji-aliases.json';
+$jsPath = __DIR__.'/../assets/modules/emoji-aliases.js';
 $phpPath = __DIR__.'/../src/Service/EmojiMapping.php';
 
 if (!file_exists($jsonPath)) {

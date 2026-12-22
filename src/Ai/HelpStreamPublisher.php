@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Service\MessageFormatter;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 final readonly class HelpStreamPublisher
@@ -17,6 +18,7 @@ final readonly class HelpStreamPublisher
         private MessageFormatter $messageFormatter,
         private Environment $twig,
         private \App\Service\MercurePublisher $mercurePublisher,
+        private ?TranslatorInterface $translator = null,
     ) {}
 
     public function getPersonalTopic(User $user): string
@@ -79,9 +81,12 @@ final readonly class HelpStreamPublisher
      */
     public function publishError(string $topic, string $helpMessageId, string $channelSlug): void
     {
+        $errorKey = "Désolé, une erreur est survenue lors de la communication avec le robot d'aide. Veuillez réessayer dans un instant.";
+        $errorMessage = $this->translator !== null ? $this->translator->trans($errorKey) : $errorKey;
         $errorHtml =
-            '<p style="color: var(--accent-red, #ff5b5b);">Désolé, une erreur est survenue lors de la communication avec le robot d\'aide. '
-            . 'Veuillez réessayer dans un instant.</p>';
+            '<p style="color: var(--accent-red, #ff5b5b);">'
+            . htmlspecialchars($errorMessage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</p>';
 
         $this->publishHtml($topic, $helpMessageId, $errorHtml, $channelSlug);
     }

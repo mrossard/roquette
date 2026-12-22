@@ -8,7 +8,7 @@
                     hx-vals='{"userId": "{{ member.id }}"}'
                     hx-target="#admin-chips-container"
                     hx-swap="beforeend"
-                    hx-on:click="document.getElementById('admin-autocomplete-suggestions').style.display='none'; document.getElementById('admin-autocomplete-input').value='';"
+                    data-admin-chip-pick
                     class="autocomplete-suggestion-item"
                     style="background: transparent; border: none; padding: 0.5rem 1rem; color: var(--text-primary); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: background 0.2s; font-family: inherit; width: 100%; border-bottom: 1px solid rgba(255,255,255,0.05);"
                     onmouseover="this.style.background='rgba(255,255,255,0.08)'"

@@ -183,7 +183,7 @@ class MessagePublishService
         }
 
         $notificationText = $message->isPoll()
-            ? 'Sondage : ' . ($message->getPoll()?->getQuestion() ?? '')
+            ? $this->translator->trans('Sondage') . ' : ' . ($message->getPoll()?->getQuestion() ?? '')
             : $messageText;
 
         $this->mercurePublisher->publishNewMessage($channel, $message, $currentUser, $notificationText, $renderedHtml);
@@ -206,8 +206,8 @@ class MessagePublishService
         $today = new \DateTimeImmutable()->format('Y-m-d');
         $yesterday = new \DateTimeImmutable('-1 day')->format('Y-m-d');
         $label = match ($newDate) {
-            $today => "Aujourd'hui",
-            $yesterday => 'Hier',
+            $today => $this->translator->trans("Aujourd'hui"),
+            $yesterday => $this->translator->trans('Hier'),
             default => $newMessage->getCreatedAt()->format('d/m/Y'),
         };
 

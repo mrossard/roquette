@@ -2,7 +2,8 @@
     <div class="autocomplete-list">
         {% for user in matches %}
             <button type="button"
-                    hx-on:click="document.getElementById('member-user-id').value='{{ user.id }}'; document.getElementById('member-search-input-field').value='{{ user.displayName|default(user.username) }} (@{{ user.username }})'; document.getElementById('member-autocomplete-suggestions').style.display='none';"
+                    data-select-member-id="{{ user.id }}"
+                    data-select-member-label="{{ (user.displayName ?: user.username) ~ ' (@' ~ user.username ~ ')' }}"
                     class="autocomplete-item">
                 <span class="avatar-small">
                     {{ user.username|slice(0, 1)|upper }}

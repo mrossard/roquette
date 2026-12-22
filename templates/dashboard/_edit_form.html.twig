@@ -62,7 +62,9 @@
                     </div>
                     <button type="button" class="btn-format"
                             hx-post="{{ path('app_poll_option_field') }}"
-                            hx-vals="js:{count: getPollOptionCount('edit-poll-options-container-{{ message.id }}'), inputClass: 'edit-poll-option-input', isRequired: 1}"
+                            data-poll-options-container="edit-poll-options-container-{{ message.id }}"
+                            data-poll-input-class="edit-poll-option-input"
+                            data-poll-is-required="1"
                             hx-target="#edit-poll-options-container-{{ message.id }}"
                             hx-swap="beforeend"
                             style="margin-top: 0.5rem; font-size: 0.8rem; padding: 0.25rem 0.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0.35rem; color: var(--text-color); cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
