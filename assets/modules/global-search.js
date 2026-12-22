@@ -1,3 +1,4 @@
+import htmx from 'htmx.org';
 import { trapFocus } from './modal.js';
 
 /**
@@ -86,10 +87,10 @@ export function clearSearchFilters() {
         input.value = '';
     }
     const form = document.getElementById('channel-filters-form');
-    if (form && window.htmx) {
+    if (form) {
         const url = form.getAttribute('hx-get');
         if (url) {
-            window.htmx.ajax('GET', url, {
+            htmx.ajax('GET', url, {
                 target: form.getAttribute('hx-target') || '#live-feed',
                 swap: 'innerHTML',
             });

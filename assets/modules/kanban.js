@@ -1,3 +1,4 @@
+import htmx from 'htmx.org';
 import Sortable from 'sortablejs';
 
 let cardSortables = [];
@@ -100,7 +101,7 @@ function updateColumnCounter(columnBody) {
     countEl.textContent = cards.length;
 }
 
-window.showKanbanAddColumnModal = function () {
+export function showKanbanAddColumnModal() {
     const col = document.querySelector('.kanban-column-add');
     const btn = document.getElementById('btn-kanban-add-column');
     const form = document.getElementById('kanban-add-column-form');
@@ -115,9 +116,9 @@ window.showKanbanAddColumnModal = function () {
     }
     if (btn) btn.style.display = 'none';
     if (form) form.style.display = 'block';
-};
+}
 
-window.hideKanbanAddColumnModal = function () {
+export function hideKanbanAddColumnModal() {
     const col = document.querySelector('.kanban-column-add');
     const btn = document.getElementById('btn-kanban-add-column');
     const form = document.getElementById('kanban-add-column-form');
@@ -132,9 +133,9 @@ window.hideKanbanAddColumnModal = function () {
     }
     if (btn) btn.style.display = 'block';
     if (form) form.style.display = 'none';
-};
+}
 
-window.enableKanbanColumnRename = function (columnId) {
+export function enableKanbanColumnRename(columnId) {
     const header = document.getElementById('kanban-column-header-' + columnId);
     const renameForm = document.getElementById('kanban-column-rename-form-' + columnId);
     if (header) header.style.display = 'none';
@@ -144,14 +145,14 @@ window.enableKanbanColumnRename = function (columnId) {
         input.focus();
         input.select();
     }
-};
+}
 
-window.cancelKanbanColumnRename = function (columnId) {
+export function cancelKanbanColumnRename(columnId) {
     const header = document.getElementById('kanban-column-header-' + columnId);
     const renameForm = document.getElementById('kanban-column-rename-form-' + columnId);
     if (header) header.style.display = '';
     if (renameForm) renameForm.style.display = 'none';
-};
+}
 
 function returnMenuToCard(menu) {
     const messageId = menu.id.replace('kanban-card-menu-', '');
@@ -164,7 +165,7 @@ function returnMenuToCard(menu) {
     menu.style.left = '';
 }
 
-window.toggleKanbanCardMenu = function (messageId) {
+export function toggleKanbanCardMenu(messageId) {
     const menu = document.getElementById('kanban-card-menu-' + messageId);
     if (!menu) return;
     const isOpen = menu.style.display === 'block';
@@ -206,18 +207,16 @@ window.toggleKanbanCardMenu = function (messageId) {
     }
 
     menu.style.display = 'block';
-};
+}
 
 // ── Auto-init on DOM ready and after HTMX swaps ──────────────────────────────
 
-function tryInitKanban() {
+export function tryInitKanban() {
     const board = document.getElementById('kanban-board');
     if (board) {
         initKanbanBoard(board);
     }
 }
-
-window.initKanbanBoard = tryInitKanban;
 
 document.addEventListener('DOMContentLoaded', tryInitKanban);
 

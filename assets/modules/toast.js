@@ -8,9 +8,6 @@ export function initToastNotifications() {
         if (!detail || !detail.message) return;
         showToast(detail.message, detail.type || 'info');
     });
-
-    // Expose globally
-    window.showToast = showToast;
 }
 
 export function showToast(message, type = 'info') {

@@ -1,4 +1,6 @@
+import htmx from 'htmx.org';
 import Sortable from 'sortablejs';
+import { trans } from './i18n.js';
 
 const boundHideCompletedBtns = new WeakSet();
 
@@ -32,7 +34,7 @@ export function updateChannelLastMessageDate(channelSlug) {
         }
     }
     dateSpan.textContent = formattedTime;
-    dateSpan.title = `${window.trans ? window.trans('Dernier message :') : 'Dernier message :'} ${fullDateTime}`;
+    dateSpan.title = `${trans('Dernier message :')} ${fullDateTime}`;
 }
 
 let sortableInstances = [];
@@ -69,12 +71,10 @@ function saveChannelOrder() {
     const allLinks = document.querySelectorAll('.channel-link[data-channel-id]');
     const order = Array.from(allLinks).map(el => parseInt(el.getAttribute('data-channel-id'), 10));
 
-    if (window.htmx) {
-        window.htmx.ajax('POST', '/channels/reorder', {
-            values: { 'order[]': order },
-            swap: 'none'
-        });
-    }
+    htmx.ajax('POST', '/channels/reorder', {
+        values: { 'order[]': order },
+        swap: 'none',
+    });
 }
 
 /**
@@ -130,7 +130,7 @@ export function initChannelReordering() {
         } else {
             newToggleBtn.textContent = isActive ? '✔️' : '⇅';
         }
-        newToggleBtn.title = isActive ? (window.trans ? window.trans('Terminer l\'organisation') : 'Terminer l\'organisation') : (window.trans ? window.trans('Ordonner les canaux') : 'Ordonner les canaux');
+        newToggleBtn.title = isActive ? trans("Terminer l'organisation") : trans('Ordonner les canaux');
 
         if (isActive) {
             lists.forEach(list => {
@@ -392,7 +392,7 @@ export function initFilesSidebar() {
             if (container) container.classList.add('show-files');
             const contentContainer = document.getElementById('files-sidebar-list-container');
             if (contentContainer && !contentContainer.querySelector('[data-loaded="true"]')) {
-                if (window.htmx) window.htmx.trigger(contentContainer, 'load-files');
+                htmx.trigger(contentContainer, 'load-files');
             }
         } else {
             panel.style.display = 'none';
@@ -431,7 +431,7 @@ export function toggleFilesSidebar() {
             localStorage.setItem('files_sidebar_open', 'true');
             const contentContainer = document.getElementById('files-sidebar-list-container');
             if (contentContainer && !contentContainer.querySelector('[data-loaded="true"]')) {
-                if (window.htmx) window.htmx.trigger(contentContainer, 'load-files');
+                htmx.trigger(contentContainer, 'load-files');
             }
         } else {
             filesPanel.style.display = 'none';

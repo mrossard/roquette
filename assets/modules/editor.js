@@ -280,8 +280,3 @@ document.addEventListener('click', (e) => {
     }
 });
 
-window.updateEditButtonsVisibility = updateEditButtonsVisibility;
-window.updateUserLinks = updateUserLinks;
-window.updateReactionBadges = updateReactionBadges;
-window.getOwnFeedItems = getOwnFeedItems;
-

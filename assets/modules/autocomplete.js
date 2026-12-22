@@ -1,4 +1,6 @@
 // emoji-data.js will be loaded dynamically when needed
+import htmx from 'htmx.org';
+import { trans } from './i18n.js';
 
 let activeAutocomplete = null;
 let lastAutocompleteQuery = '';
@@ -6,11 +8,11 @@ let lastAutocompleteType = '';
 const autocompleteInitialized = new WeakSet();
 
 const SLASH_COMMANDS = [
-    {name: 'help', icon: '🤖', description: window.trans('Poser une question à l\'Assistant Roquette'), usage: '/help <question>'},
-    {name: 'poll', icon: '📊', description: window.trans('Créer un sondage interactif via l\'IA'), usage: '/poll <question et options>'},
-    {name: 'shrug', icon: '🤷', description: window.trans('Envoyer le shrug ¯\\_(ツ)_/¯'), usage: '/shrug [texte]'},
-    {name: 'me', icon: '💬', description: window.trans('Action'), usage: '/me <message>'},
-    {name: 'color', icon: '🎨', description: window.trans('Changer la couleur de votre pseudo'), usage: '/color [0-360]'},
+    {name: 'help', icon: '🤖', description: trans('Poser une question à l\'Assistant Roquette'), usage: '/help <question>'},
+    {name: 'poll', icon: '📊', description: trans('Créer un sondage interactif via l\'IA'), usage: '/poll <question et options>'},
+    {name: 'shrug', icon: '🤷', description: trans('Envoyer le shrug ¯\\_(ツ)_/¯'), usage: '/shrug [texte]'},
+    {name: 'me', icon: '💬', description: trans('Action'), usage: '/me <message>'},
+    {name: 'color', icon: '🎨', description: trans('Changer la couleur de votre pseudo'), usage: '/color [0-360]'},
 ];
 
 function loadAutocompleteItems(type, query) {
@@ -188,7 +190,7 @@ function showAutocompleteDropdown(textarea, type, query, queryStartIndex, queryE
             if (type === 'emoji' || type === 'command') {
                 renderAutocompleteItems();
             } else {
-                activeAutocomplete.element.innerHTML = '';
+                activeAutocomplete.element.replaceChildren();
             }
             return;
         }
@@ -271,13 +273,13 @@ function renderAutocompleteItems() {
     }
 
     const {element, matches, activeIndex, type} = activeAutocomplete;
-    element.innerHTML = '';
+    element.replaceChildren();
 
     if (type === 'command') {
         element.classList.add('command-dropdown');
         const header = document.createElement('div');
         header.className = 'autocomplete-commands-header';
-        header.textContent = window.trans('Commandes disponibles');
+        header.textContent = trans('Commandes disponibles');
         element.appendChild(header);
     } else {
         element.classList.remove('command-dropdown');
@@ -529,48 +531,3 @@ function handleTextareaKeydownForAutocomplete(textarea, e) {
         closeAutocomplete();
     }
 }
-
-// Global window binds
-window.initEmojiAutocomplete = initEmojiAutocomplete;
-window.closeAutocomplete = closeAutocomplete;
-
-window.setupGenericAutocomplete = function ({input, suggestions, onSearch, onSelect}) {
-    if (!input || !suggestions) return;
-
-    input.oninput = function () {
-        const query = this.value.trim();
-        if (query === '') {
-            suggestions.style.display = 'none';
-            return;
-        }
-
-        const matches = onSearch(query);
-
-        if (matches.length === 0) {
-            suggestions.innerHTML = `<div class="emoji-autocomplete-item" style="color: var(--text-muted); text-align: center; justify-content: center;">${window.trans('Aucun résultat')}</div>`;
-        } else {
-            suggestions.innerHTML = '';
-            matches.forEach(item => {
-                const div = document.createElement('div');
-                div.className = 'emoji-autocomplete-item';
-                div.innerText = item.label || item.name || item;
-
-                div.addEventListener('click', () => {
-                    onSelect(item);
-                    input.value = '';
-                    suggestions.style.display = 'none';
-                });
-                suggestions.appendChild(div);
-            });
-        }
-        suggestions.style.display = 'block';
-    };
-
-    const closeHandler = function (e) {
-        if (!input.contains(e.target) && !suggestions.contains(e.target)) {
-            suggestions.style.display = 'none';
-        }
-    };
-    document.removeEventListener('click', closeHandler);
-    document.addEventListener('click', closeHandler);
-};

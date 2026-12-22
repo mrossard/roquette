@@ -1,3 +1,5 @@
+import { trans } from './i18n.js';
+
 /**
  * Ferme tous les menus déroulants de statut utilisateur.
  */
@@ -156,8 +158,8 @@ setInterval(() => {
             return;
         }
         const lastActive = parseInt(el.getAttribute('data-last-active'), 10);
-        const offlineLabel = window.trans ? window.trans('status.offline') : 'Hors ligne';
-        const onlineLabel = window.trans ? window.trans('status.online') : 'En ligne';
+        const offlineLabel = trans('status.offline');
+        const onlineLabel = trans('status.online');
 
         if (!lastActive) {
             updateElementStatus(el, 'offline', offlineLabel);

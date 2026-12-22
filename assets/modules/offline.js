@@ -1,7 +1,8 @@
 // assets/offline.js
+import htmx from 'htmx.org';
+import { Idiomorph } from 'idiomorph';
 import { fetchWithCsrf } from './csrf.js';
-
-const trans = (key) => (window.AppTranslations && window.AppTranslations[key]) || key;
+import { trans } from './i18n.js';
 
 // Array to hold offline messages in memory (also synced to localStorage)
 let offlineQueue = [];
@@ -92,17 +93,30 @@ export function queueOfflineMessage(form) {
     startSyncInterval();
 }
 
+function createOfflineSpinner(borderColor, topColor) {
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner-small';
+    spinner.style.cssText = `border: 2px solid ${borderColor}; border-top-color: ${topColor}; width: 10px; height: 10px; display: inline-block; border-radius: 50%; animation: spin 1s linear infinite;`;
+    return spinner;
+}
+
+function setOfflineStatusLabel(statusLabel, borderColor, topColor, text) {
+    statusLabel.replaceChildren(
+        createOfflineSpinner(borderColor, topColor),
+        document.createTextNode(` ${text}`),
+    );
+    statusLabel.style.color = topColor;
+}
+
 function renderOfflineMessage(msg) {
     // Check if message is already rendered
     if (document.querySelector(`[data-offline-id="${msg.id}"]`)) return;
 
-    // Render HTML manually to match _feed_item.html.twig layout
     const timeStr = new Date(msg.timestamp).toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit'
+        second: '2-digit',
     });
-    const formattedContent = escapeHtml(msg.content).replace(/\n/g, '<br>');
 
     const feedItem = document.createElement('div');
     feedItem.className = 'feed-item offline-pending fade-in';
@@ -110,25 +124,46 @@ function renderOfflineMessage(msg) {
     feedItem.style.opacity = '0.7';
     feedItem.style.borderLeft = '3px solid var(--accent-orange, #f59e0b)';
 
-    const safeUsername = escapeHtml(msg.username);
-    feedItem.innerHTML = `
-        <div class="feed-item-header">
-            <div class="feed-item-user-container">
-                <div class="avatar-container">
-                    <span class="feed-item-avatar">${safeUsername.slice(0, 1).toUpperCase()}</span>
-                </div>
-                <span class="feed-item-user">${safeUsername}</span>
-            </div>
-            <span class="feed-item-time">${timeStr}</span>
-            <span class="offline-status-label" style="font-size: 0.75rem; color: var(--accent-orange, #f59e0b); font-weight: 500; margin-left: 0.5rem; display: flex; align-items: center; gap: 4px;">
-                <span class="spinner-small" style="border: 2px solid rgba(245, 158, 11, 0.1); border-top-color: var(--accent-orange, #f59e0b); width: 10px; height: 10px; display: inline-block; border-radius: 50%; animation: spin 1s linear infinite;"></span>
-                ${trans('En attente de connexion...')}
-            </span>
-        </div>
-        <div class="feed-item-body">
-            <p>${formattedContent}</p>
-        </div>
-    `;
+    const header = document.createElement('div');
+    header.className = 'feed-item-header';
+
+    const userContainer = document.createElement('div');
+    userContainer.className = 'feed-item-user-container';
+
+    const avatarContainer = document.createElement('div');
+    avatarContainer.className = 'avatar-container';
+    const avatarSpan = document.createElement('span');
+    avatarSpan.className = 'feed-item-avatar';
+    avatarSpan.textContent = String(msg.username || '').slice(0, 1).toUpperCase();
+    avatarContainer.appendChild(avatarSpan);
+
+    const userSpan = document.createElement('span');
+    userSpan.className = 'feed-item-user';
+    userSpan.textContent = String(msg.username || '');
+    userContainer.append(avatarContainer, userSpan);
+
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'feed-item-time';
+    timeSpan.textContent = timeStr;
+
+    const statusLabel = document.createElement('span');
+    statusLabel.className = 'offline-status-label';
+    statusLabel.style.cssText = 'font-size: 0.75rem; color: var(--accent-orange, #f59e0b); font-weight: 500; margin-left: 0.5rem; display: flex; align-items: center; gap: 4px;';
+    setOfflineStatusLabel(statusLabel, 'rgba(245, 158, 11, 0.1)', 'var(--accent-orange, #f59e0b)', trans('En attente de connexion...'));
+
+    header.append(userContainer, timeSpan, statusLabel);
+
+    const body = document.createElement('div');
+    body.className = 'feed-item-body';
+    const paragraph = document.createElement('p');
+    const lines = String(msg.content || '').split('\n');
+    lines.forEach((line, index) => {
+        if (index > 0) paragraph.appendChild(document.createElement('br'));
+        paragraph.appendChild(document.createTextNode(line));
+    });
+    body.appendChild(paragraph);
+
+    feedItem.append(header, body);
 
     const activeFeedContainer = document.getElementById('live-feed');
     if (activeFeedContainer) {
@@ -161,11 +196,7 @@ export function syncOfflineMessages() {
         if (tempEl) {
             const statusLabel = tempEl.querySelector('.offline-status-label');
             if (statusLabel) {
-                statusLabel.innerHTML = `
-                    <span class="spinner-small" style="border: 2px solid rgba(24, 119, 242, 0.1); border-top-color: #1877f2; width: 10px; height: 10px; display: inline-block; border-radius: 50%; animation: spin 1s linear infinite;"></span>
-                    ${trans('Envoi en cours...')}
-                `;
-                statusLabel.style.color = '#1877f2';
+                setOfflineStatusLabel(statusLabel, 'rgba(24, 119, 242, 0.1)', '#1877f2', trans('Envoi en cours...'));
             }
         }
 
@@ -190,18 +221,12 @@ export function syncOfflineMessages() {
                 // Replace temporary message in the feed with actual HTML returned (if we are in the correct channel)
                 const tempEl = document.querySelector(`[data-offline-id="${msg.id}"]`);
                 if (tempEl) {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = html.trim();
-                    const actualItem = tempDiv.firstChild;
+                    const parsedDoc = new DOMParser().parseFromString(html.trim(), 'text/html');
+                    const actualItem = parsedDoc.body.firstElementChild;
 
                     if (actualItem && tempEl.parentNode) {
-                        if (window.Idiomorph) {
-                            window.Idiomorph.morph(tempEl, actualItem);
-                            if (window.htmx) window.htmx.process(tempEl);
-                        } else {
-                            tempEl.parentNode.replaceChild(actualItem, tempEl);
-                            if (window.htmx) window.htmx.process(actualItem);
-                        }
+                        Idiomorph.morph(tempEl, actualItem);
+                        htmx.process(tempEl);
                     } else {
                         tempEl.remove();
                     }
@@ -219,11 +244,7 @@ export function syncOfflineMessages() {
                 if (tempEl) {
                     const statusLabel = tempEl.querySelector('.offline-status-label');
                     if (statusLabel) {
-                        statusLabel.innerHTML = `
-                        <span class="spinner-small" style="border: 2px solid rgba(245, 158, 11, 0.1); border-top-color: var(--accent-orange, #f59e0b); width: 10px; height: 10px; display: inline-block; border-radius: 50%; animation: spin 1s linear infinite;"></span>
-                        ${trans('Connexion perdue. Nouvel essai...')}
-                    `;
-                        statusLabel.style.color = 'var(--accent-orange, #f59e0b)';
+                        setOfflineStatusLabel(statusLabel, 'rgba(245, 158, 11, 0.1)', 'var(--accent-orange, #f59e0b)', trans('Connexion perdue. Nouvel essai...'));
                     }
                 }
             });
@@ -246,12 +267,6 @@ export function stopSyncInterval() {
         clearInterval(syncInterval);
         syncInterval = null;
     }
-}
-
-function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
 }
 
 export function renderChannelOfflineMessages() {
@@ -298,7 +313,3 @@ export function initOfflineQueue() {
         }
     }, true); // Capture phase
 }
-
-// Global binds
-window.initOfflineQueue = initOfflineQueue;
-window.renderChannelOfflineMessages = renderChannelOfflineMessages;

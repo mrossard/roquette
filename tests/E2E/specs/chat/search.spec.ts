@@ -1,13 +1,6 @@
 import { test, expect } from '../../fixtures/base';
 import type { Page } from '@playwright/test';
 
-declare global {
-  interface Window {
-    openGlobalSearch?: () => void;
-    closeGlobalSearch?: () => void;
-  }
-}
-
 async function openSearchModal(page: Page): Promise<void> {
   const modal = page.locator('#global-search-modal');
   const isVisible = await modal.isVisible().catch(() => false);
@@ -28,7 +21,7 @@ async function submitSearch(page: Page, query: string): Promise<void> {
 test.describe('Recherche globale (Ctrl+K & Modale)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/channels/general');
-    await page.waitForFunction(() => typeof window.openGlobalSearch === 'function');
+    await page.waitForFunction(() => document.documentElement.dataset.appReady === 'true');
   });
 
   test.describe('Ouverture et fermeture de la modale', () => {

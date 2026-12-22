@@ -1,3 +1,6 @@
+import htmx from 'htmx.org';
+import { trans } from './i18n.js';
+
 export function toggleSearchBuilder() {
     const panel = document.getElementById('search-builder-panel');
     const icon = document.querySelector('.builder-toggle-icon');
@@ -24,7 +27,7 @@ function populateSearchBuilderDropdowns() {
     const currentFrom = selectFrom.value;
     const currentIn = selectIn.value;
 
-    selectIn.innerHTML = `<option value="">${window.trans('Tous les canaux')}</option>`;
+    selectIn.replaceChildren(new Option(trans('Tous les canaux'), ''));
 
     const channelLinks = document.querySelectorAll('.channel-link');
     const addedChannels = new Set();
@@ -127,9 +130,6 @@ export function updateSearchQueryFromBuilder() {
 
     queryInput.value = parts.join(' ');
 }
-
-window.toggleSearchBuilder = toggleSearchBuilder;
-window.updateSearchQueryFromBuilder = updateSearchQueryFromBuilder;
 
 document.addEventListener('DOMContentLoaded', () => {
     const queryInput = document.getElementById('global-search-input');

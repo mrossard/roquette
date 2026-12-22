@@ -1,5 +1,8 @@
 import { clearDraftForActiveChannel } from './draft.js';
 import { adjustScrollForFeedContent } from './scroll.js';
+import { trans } from './i18n.js';
+
+let dragAndDropGlobalBound = false;
 
 const initializedFileInputs = new WeakSet();
 
@@ -120,8 +123,8 @@ export function initFileUpload() {
     setupDragAndDrop(chatPanel, dragOverlay);
 
     // Prevent default drag/drop behaviors globally to avoid browser page navigation on stray drops
-    if (!window.dragAndDropGlobalBound) {
-        window.dragAndDropGlobalBound = true;
+    if (!dragAndDropGlobalBound) {
+        dragAndDropGlobalBound = true;
         ['dragover', 'drop'].forEach(eventName => {
             window.addEventListener(eventName, (e) => {
                 e.preventDefault();
@@ -143,7 +146,7 @@ export function initFileUpload() {
             const file = fileInput.files[0];
             const MAX_SIZE = 10485760; // 10MB
             if (file.size > MAX_SIZE) {
-                const message = window.trans ? window.trans('Le fichier %fileName% dépasse la taille maximale de 10 MB.', {'%fileName%': file.name}) : `Le fichier ${file.name} dépasse la taille maximale de 10 MB.`;
+                const message = trans('Le fichier %fileName% dépasse la taille maximale de 10 MB.', {'%fileName%': file.name});
                 alert(message);
                 fileInput.value = '';
                 previewContainer.style.display = 'none';

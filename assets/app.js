@@ -1,36 +1,48 @@
-// Must run first to populate window.AppTranslations & window.trans from JSON script block
-import './modules/i18n.js';
-
 import htmx from 'htmx.org';
 import 'htmx-ext-sse';
 
 // Morph extension via Idiomorph
 import { initMorphExtension } from './modules/morph-extension.js';
 
-// Feature modules
-import './modules/ui.js';
-import './modules/mercure.js';
-import './modules/notifications.js';
-import './modules/editor.js';
-import './modules/autocomplete.js';
-import './modules/offline.js';
+// Side-effect listeners (user status dropdowns, message formatting, etc.)
+import './modules/user-status.js';
 import './modules/search-builder.js';
-import './modules/kanban.js';
-import './modules/poll-options.js';
 
+// Explicit feature module imports
+import { highlightAllCodeBlocks, initCodeBlockCopyButtons } from './modules/code-highlighter.js';
+import { initFileUpload, initFileUploadUi } from './modules/file-upload-ui.js';
+import { initConfirmModals } from './modules/modal.js';
+import {
+    initChannelReordering,
+    initUnreadFilter,
+    initHideCompletedTasks,
+    initSidebarToggles,
+    initMobileSidebar,
+    initSubChannelsSidebar,
+    initFilesSidebar,
+} from './modules/sidebar.js';
+import { initGlobalSearch } from './modules/global-search.js';
+import { scrollToMessage } from './modules/message-actions.js';
+import { initTypingIndicator } from './modules/mercure.js';
+import {
+    setupNotificationHeaderButton,
+    updateSettingsPageUI,
+    initFaviconNotificationBadge,
+} from './modules/notifications.js';
+import { updateEditButtonsVisibility } from './modules/editor.js';
+import { initEmojiPickers } from './modules/emoji.js';
+import { initEmojiAutocomplete } from './modules/autocomplete.js';
+import { initOfflineQueue, renderChannelOfflineMessages } from './modules/offline.js';
+import { tryInitKanban } from './modules/kanban.js';
 import { initializeChannelScroll, adjustScrollForLinkPreview } from './modules/scroll.js';
 import { getFreshCsrfToken } from './modules/csrf.js';
 import { initDraftPersistence, restoreDraftForActiveChannel } from './modules/draft.js';
 import { initDialogHelpers } from './modules/dialog.js';
 import { initReactionPicker } from './modules/reaction-picker.js';
-import { initFileUploadUi } from './modules/file-upload-ui.js';
 import { initMetricsCharts } from './modules/metrics-charts.js';
 import { initToastNotifications } from './modules/toast.js';
 import { initHtmxActions } from './modules/htmx-actions.js';
 import { initDirectoryPage } from './modules/directory.js';
-
-// Expose htmx globally
-window.htmx = htmx;
 
 // Register Idiomorph extension for HTMX
 initMorphExtension(htmx);
@@ -65,9 +77,9 @@ initHtmxActions();
 function checkJumpToMessage() {
     const urlParams = new URLSearchParams(window.location.search);
     const jumpTo = urlParams.get('jumpTo');
-    if (jumpTo && window.scrollToMessage) {
+    if (jumpTo) {
         setTimeout(() => {
-            window.scrollToMessage(parseInt(jumpTo, 10));
+            scrollToMessage(parseInt(jumpTo, 10));
             const cleanUrl = window.location.pathname;
             window.history.replaceState({}, document.title, cleanUrl);
         }, 300);
@@ -78,26 +90,25 @@ function checkJumpToMessage() {
  * Re-initialise les composants communs du DOM après chargement ou swap HTMX.
  */
 function reinitCommonComponents(container = document) {
-    if (window.updateEditButtonsVisibility) window.updateEditButtonsVisibility();
-    if (window.highlightAllCodeBlocks) window.highlightAllCodeBlocks(container);
-    if (window.initCodeBlockCopyButtons) window.initCodeBlockCopyButtons(container);
-    if (window.initEmojiPickers) window.initEmojiPickers();
-    if (window.initEmojiAutocomplete) window.initEmojiAutocomplete();
-    if (window.initFileUpload) window.initFileUpload();
-    if (window.setupNotificationHeaderButton) window.setupNotificationHeaderButton();
-    if (window.updateSettingsPageUI) window.updateSettingsPageUI();
-    if (window.initTypingIndicator) window.initTypingIndicator();
-    if (window.initChannelReordering) window.initChannelReordering();
-    if (window.initUnreadFilter) window.initUnreadFilter();
-    if (window.initSidebarToggles) window.initSidebarToggles();
-    if (window.initHideCompletedTasks) window.initHideCompletedTasks();
-    if (window.initSubChannelsSidebar) window.initSubChannelsSidebar();
-    if (window.initFilesSidebar) window.initFilesSidebar();
-    if (window.initMessageHistoryCapture) window.initMessageHistoryCapture();
-    if (window.renderChannelOfflineMessages) window.renderChannelOfflineMessages();
-    if (window.initFaviconNotificationBadge) window.initFaviconNotificationBadge();
-    if (window.initKanbanBoard) window.initKanbanBoard();
-    if (window.initMetricsCharts) window.initMetricsCharts();
+    updateEditButtonsVisibility();
+    highlightAllCodeBlocks(container);
+    initCodeBlockCopyButtons(container);
+    initEmojiPickers();
+    initEmojiAutocomplete();
+    initFileUpload();
+    setupNotificationHeaderButton();
+    updateSettingsPageUI();
+    initTypingIndicator();
+    initChannelReordering();
+    initUnreadFilter();
+    initSidebarToggles();
+    initHideCompletedTasks();
+    initSubChannelsSidebar();
+    initFilesSidebar();
+    renderChannelOfflineMessages();
+    initFaviconNotificationBadge();
+    tryInitKanban();
+    initMetricsCharts();
     initDirectoryPage();
 }
 
@@ -149,11 +160,9 @@ document.body.addEventListener('htmx:beforeTransition', (event) => {
 
 // Run syntax highlighting and button visibility on code blocks swapped via OOB
 document.body.addEventListener('htmx:oobAfterSwap', (evt) => {
-    if (window.updateEditButtonsVisibility) {
-        window.updateEditButtonsVisibility();
-    }
-    if (window.highlightAllCodeBlocks && evt.detail.target) {
-        window.highlightAllCodeBlocks(evt.detail.target);
+    updateEditButtonsVisibility();
+    if (evt.detail.target) {
+        highlightAllCodeBlocks(evt.detail.target);
     }
 });
 
@@ -169,7 +178,7 @@ document.body.addEventListener('htmx:responseError', async (evt) => {
         if (freshToken) {
             requestConfig.headers = requestConfig.headers || {};
             requestConfig.headers['X-CSRF-Token'] = freshToken;
-            window.htmx.ajax(requestConfig.verb, requestConfig.path, requestConfig);
+            htmx.ajax(requestConfig.verb, requestConfig.path, requestConfig);
         }
     }
 });
@@ -178,11 +187,10 @@ document.body.addEventListener('htmx:responseError', async (evt) => {
 
 document.addEventListener('DOMContentLoaded', () => {
     // Initial global setup
-    if (window.connectMercure) window.connectMercure();
-    if (window.initConfirmModals) window.initConfirmModals();
-    if (window.initOfflineQueue) window.initOfflineQueue();
-    if (window.initGlobalSearch) window.initGlobalSearch();
-    if (window.initMobileSidebar) window.initMobileSidebar();
+    initConfirmModals();
+    initOfflineQueue();
+    initGlobalSearch();
+    initMobileSidebar();
 
     reinitCommonComponents();
 
@@ -212,19 +220,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // SSE message appended to #live-feed
         if (target && target.id === 'live-feed') {
-            if (window.updateEditButtonsVisibility) window.updateEditButtonsVisibility();
-            if (window.highlightAllCodeBlocks) window.highlightAllCodeBlocks(target);
-            if (window.initCodeBlockCopyButtons) window.initCodeBlockCopyButtons(target);
-            if (window.initEmojiPickers) window.initEmojiPickers();
+            updateEditButtonsVisibility();
+            highlightAllCodeBlocks(target);
+            initCodeBlockCopyButtons(target);
+            initEmojiPickers();
             return;
         }
 
         // Form morph after sending a message
         if (target && target.classList.contains('chat-message-form')) {
-            if (window.initFileUpload) window.initFileUpload();
-            if (window.initTypingIndicator) window.initTypingIndicator();
-            if (window.initMessageHistoryCapture) window.initMessageHistoryCapture();
-            if (window.initEmojiAutocomplete) window.initEmojiAutocomplete();
+            initFileUpload();
+            initTypingIndicator();
+            initEmojiAutocomplete();
 
             const messageInputAfterSettle = document.getElementById('message');
             if (messageInputAfterSettle) messageInputAfterSettle.focus();
@@ -233,18 +240,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Single feed-item swap (edit/view/reaction)
         if (target && target.classList.contains('feed-item')) {
-            if (window.updateEditButtonsVisibility) window.updateEditButtonsVisibility();
-            if (window.highlightAllCodeBlocks) window.highlightAllCodeBlocks(target);
-            if (window.initCodeBlockCopyButtons) window.initCodeBlockCopyButtons(target);
-            if (window.initEmojiPickers) window.initEmojiPickers();
+            updateEditButtonsVisibility();
+            highlightAllCodeBlocks(target);
+            initCodeBlockCopyButtons(target);
+            initEmojiPickers();
             return;
         }
 
         // Text preview swap
         if (!isChannelSwitch && target && (target.classList.contains('text-preview-container') || target.querySelector('.text-preview-code'))) {
             const activeTarget = target.id ? (document.getElementById(target.id) || target) : target;
-            if (window.highlightAllCodeBlocks) window.highlightAllCodeBlocks(activeTarget);
-            if (window.initCodeBlockCopyButtons) window.initCodeBlockCopyButtons(activeTarget);
+            highlightAllCodeBlocks(activeTarget);
+            initCodeBlockCopyButtons(activeTarget);
             return;
         }
 
@@ -273,4 +280,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         checkJumpToMessage();
     });
+
+    document.documentElement.dataset.appReady = 'true';
 });

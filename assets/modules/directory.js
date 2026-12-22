@@ -88,6 +88,3 @@ export function initDirectoryPage() {
         });
     }
 }
-
-window.switchTab = switchDirectoryTab;
-window.initDirectoryPage = initDirectoryPage;

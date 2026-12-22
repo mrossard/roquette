@@ -16,7 +16,3 @@ export function removePollOption(btn) {
         });
     }
 }
-
-// Expose on window for Twig hx-vals and inline onclick attributes
-window.getPollOptionCount = getPollOptionCount;
-window.removePollOption = removePollOption;

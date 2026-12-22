@@ -250,5 +250,3 @@ export function initMetricsCharts() {
     initActivityTimelineChart();
     initStorageBreakdownChart();
 }
-
-window.initMetricsCharts = initMetricsCharts;

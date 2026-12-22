@@ -1,4 +1,5 @@
 // emoji-data.js is loaded dynamically when the picker is opened
+import { trans } from './i18n.js';
 
 let activePicker = null;
 const emojiPickerInitialized = new WeakSet();
@@ -83,7 +84,7 @@ export function buildEmojiPickerDOM(onSelect, data) {
     searchContainer.className = 'emoji-picker-search';
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
-    searchInput.placeholder = window.AppTranslations?.["Rechercher un émoji..."] || 'Rechercher un émoji...';
+    searchInput.placeholder = trans('Rechercher un émoji...');
     searchContainer.appendChild(searchInput);
     picker.appendChild(searchContainer);
 
@@ -94,7 +95,7 @@ export function buildEmojiPickerDOM(onSelect, data) {
         const tabBtn = document.createElement('button');
         tabBtn.type = 'button';
         tabBtn.className = `emoji-picker-tab ${idx === 0 ? 'active' : ''}`;
-        tabBtn.title = window.AppTranslations?.[cat.name] || cat.name;
+        tabBtn.title = trans(cat.name);
         tabBtn.textContent = cat.icon;
         tabBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -115,7 +116,7 @@ export function buildEmojiPickerDOM(onSelect, data) {
 
         const catTitle = document.createElement('h4');
         catTitle.className = 'emoji-category-title';
-        catTitle.textContent = window.AppTranslations?.[cat.name] || cat.name;
+        catTitle.textContent = trans(cat.name);
         catSection.appendChild(catTitle);
 
         const grid = document.createElement('div');
@@ -212,10 +213,12 @@ export function buildEmojiPickerDOM(onSelect, data) {
         if (totalMatches === 0) {
             const noResultsDiv = document.createElement('div');
             noResultsDiv.className = 'emoji-picker-no-results';
-            noResultsDiv.innerHTML = `
-                <div style="font-size: 2rem;">🔍</div>
-                <div>${window.AppTranslations?.["Aucun émoji ne correspond"] || 'Aucun émoji ne correspond'}</div>
-            `;
+            const iconDiv = document.createElement('div');
+            iconDiv.style.fontSize = '2rem';
+            iconDiv.textContent = '🔍';
+            const labelDiv = document.createElement('div');
+            labelDiv.textContent = trans('Aucun émoji ne correspond');
+            noResultsDiv.append(iconDiv, labelDiv);
             listContainer.appendChild(noResultsDiv);
         }
     });
@@ -274,8 +277,3 @@ document.addEventListener('keydown', (e) => {
         }
     }
 });
-
-// Global window binds
-window.initEmojiPickers = initEmojiPickers;
-window.closeEmojiPicker = closeEmojiPicker;
-window.toggleEmojiPicker = toggleEmojiPicker;

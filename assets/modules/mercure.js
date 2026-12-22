@@ -1,6 +1,14 @@
 import htmx from 'htmx.org';
+import { Idiomorph } from 'idiomorph';
 import { wasAtBottom } from './scroll.js';
 import { logger } from './logger.js';
+import { trans } from './i18n.js';
+import { updateElementStatus } from './user-status.js';
+import { highlightAllCodeBlocks, initCodeBlockCopyButtons } from './code-highlighter.js';
+import { handleGlobalNotification, handleInvitationNotification } from './notifications.js';
+import { updateChannelLastMessageDate } from './sidebar.js';
+
+const processedHelpUnread = new Set();
 
 let isRedirecting = false;
 let offlineBannerTimer = null;
@@ -20,12 +28,12 @@ function safeRedirectToLogin(reason = '') {
     if (isRedirecting) return;
     isRedirecting = true;
     logger.log(`Redirecting to login due to: ${reason}`);
-    showOfflineBanner(true, window.trans('Votre session a expiré. Redirection vers la page de connexion dans 5 secondes...'));
+    showOfflineBanner(true, trans('Votre session a expiré. Redirection vers la page de connexion dans 5 secondes...'));
 
     const reconnectBtn = document.querySelector('.offline-reconnect-btn');
     if (reconnectBtn) {
         reconnectBtn.disabled = true;
-        reconnectBtn.textContent = window.trans('Session expirée...');
+        reconnectBtn.textContent = trans('Session expirée...');
     }
 
     setTimeout(() => {
@@ -68,7 +76,7 @@ function isCurrentUserBusy() {
 export function handleUserStatusChanged(data) {
     const username = data.username;
     const newStatus = data.status;
-    const label = window.trans(data.statusLabel);
+    const label = trans(data.statusLabel);
 
     const statusBadge = document.getElementById('mercure-status');
     const currentUsername = statusBadge ? statusBadge.getAttribute('data-current-username') : null;
@@ -86,9 +94,7 @@ export function handleUserStatusChanged(data) {
         if (data.lastActive !== undefined) {
             el.setAttribute('data-last-active', data.lastActive || '');
         }
-        if (window.updateElementStatus) {
-            window.updateElementStatus(el, newStatus, label);
-        }
+        updateElementStatus(el, newStatus, label);
     });
 
     if (username === currentUsername) {
@@ -107,7 +113,7 @@ export function handleModerationCountChanged(data) {
     if (headerAlertContainer) {
         headerAlertContainer.textContent = '';
         if (count > 0) {
-            const titleText = window.trans ? window.trans('%count% message(s) à modérer', {'%count%': count}) : `${count} message(s) à modérer`;
+            const titleText = trans('%count% message(s) à modérer', {'%count%': count});
             const link = document.createElement('a');
             link.href = '/admin/moderation';
             link.className = 'btn-moderation-alert';
@@ -272,7 +278,7 @@ export function showOfflineBanner(show, text = 'Connexion avec le serveur perdue
             const reconnectBtn = document.createElement('button');
             reconnectBtn.type = 'button';
             reconnectBtn.className = 'offline-reconnect-btn';
-            reconnectBtn.textContent = window.trans('Reconnexion');
+            reconnectBtn.textContent = trans('Reconnexion');
             reconnectBtn.addEventListener('click', () => manualReconnect(reconnectBtn));
 
             banner.append(content, reconnectBtn);
@@ -289,7 +295,7 @@ export function manualReconnect(button) {
     if (isRedirecting) return;
     if (button) {
         button.disabled = true;
-        button.textContent = window.trans('Vérification...');
+        button.textContent = trans('Vérification...');
     }
 
     const el = document.createElement('div');
@@ -318,9 +324,9 @@ export function manualReconnect(button) {
         }
         if (button) {
             button.disabled = false;
-            button.textContent = window.trans('Reconnexion');
+            button.textContent = trans('Reconnexion');
         }
-        showOfflineBanner(true, window.trans('Le serveur ne répond pas. Veuillez réessayer dans quelques instants.'));
+        showOfflineBanner(true, trans('Le serveur ne répond pas. Veuillez réessayer dans quelques instants.'));
     });
 
     el.addEventListener('htmx:responseError', function onError(e) {
@@ -329,7 +335,7 @@ export function manualReconnect(button) {
         el.remove();
         if (button) {
             button.disabled = false;
-            button.textContent = window.trans('Reconnexion');
+            button.textContent = trans('Reconnexion');
         }
         safeRedirectToLogin('Session invalid');
     });
@@ -379,7 +385,7 @@ document.body.addEventListener('htmx:sseOpen', (event) => {
         window.clearTimeout(offlineBannerTimer);
         offlineBannerTimer = null;
     }
-    updateMercureStatus(true, window.AppTranslations?.['Connecté au Hub'] || 'Connecté au Hub');
+    updateMercureStatus(true, trans('Connecté au Hub'));
     showOfflineBanner(false);
 });
 
@@ -388,9 +394,9 @@ document.body.addEventListener('htmx:sseError', () => {
     el.style.display = 'none';
     document.body.appendChild(el);
 
-    const offlineText = window.AppTranslations?.['Connexion au serveur perdue. Tentative de reconnexion...'] || 'Connexion au serveur perdue. Tentative de reconnexion...';
+    const offlineText = trans('Connexion au serveur perdue. Tentative de reconnexion...');
     const showOfflineNow = () => {
-        updateMercureStatus(false, window.AppTranslations?.['Connexion interrompue'] || 'Connexion interrompue', 'disconnected');
+        updateMercureStatus(false, trans('Connexion interrompue'), 'disconnected');
         showOfflineBanner(true, offlineText);
     };
     // A transient SSE drop (e.g. during navigation) must not flash the banner:
@@ -476,12 +482,9 @@ export function handleSseEvent(type, data) {
                             badge.textContent = '0';
                             channelLink.appendChild(badge);
                         }
-                        if (!window.processedHelpUnread) {
-                            window.processedHelpUnread = new Set();
-                        }
                         const id = oobElem.id;
-                        if (!window.processedHelpUnread.has(id)) {
-                            window.processedHelpUnread.add(id);
+                        if (!processedHelpUnread.has(id)) {
+                            processedHelpUnread.add(id);
                             const currentCount = parseInt(badge.textContent, 10) || 0;
                             badge.textContent = (currentCount + 1).toString();
                         }
@@ -493,20 +496,10 @@ export function handleSseEvent(type, data) {
                 const id = oobElem.id;
                 const existing = document.getElementById(id);
                 if (existing) {
-                    if (window.Idiomorph) {
-                        window.Idiomorph.morph(existing, oobElem);
-                    } else {
-                        existing.replaceWith(oobElem);
-                    }
-                    if (window.htmx) {
-                        window.htmx.process(existing);
-                    }
-                    if (window.highlightAllCodeBlocks) {
-                        window.highlightAllCodeBlocks(existing);
-                    }
-                    if (window.initCodeBlockCopyButtons) {
-                        window.initCodeBlockCopyButtons(existing);
-                    }
+                    Idiomorph.morph(existing, oobElem);
+                    htmx.process(existing);
+                    highlightAllCodeBlocks(existing);
+                    initCodeBlockCopyButtons(existing);
                 } else {
                     const liveFeed = document.getElementById('live-feed');
                     if (liveFeed) {
@@ -516,15 +509,9 @@ export function handleSseEvent(type, data) {
                         }
                         oobElem.removeAttribute('hx-swap-oob');
                         liveFeed.appendChild(oobElem);
-                        if (window.htmx) {
-                            window.htmx.process(oobElem);
-                        }
-                        if (window.highlightAllCodeBlocks) {
-                            window.highlightAllCodeBlocks(oobElem);
-                        }
-                        if (window.initCodeBlockCopyButtons) {
-                            window.initCodeBlockCopyButtons(oobElem);
-                        }
+                        htmx.process(oobElem);
+                        highlightAllCodeBlocks(oobElem);
+                        initCodeBlockCopyButtons(oobElem);
                     }
                 }
 
@@ -554,12 +541,8 @@ export function handleSseEvent(type, data) {
         } else if (type === 'moderation_count_changed') {
             handleModerationCountChanged(parsed);
         } else if (type === 'personal_notification' || type === 'channel_notification') {
-            if (window.handleGlobalNotification) {
-                window.handleGlobalNotification(parsed);
-            }
-            if (window.updateChannelLastMessageDate) {
-                window.updateChannelLastMessageDate(parsed.channelSlug);
-            }
+            handleGlobalNotification(parsed);
+            updateChannelLastMessageDate(parsed.channelSlug);
 
             // Auto-refresh Kanban board if a new message (task) is added to the active channel
             if (type === 'channel_notification') {
@@ -574,9 +557,7 @@ export function handleSseEvent(type, data) {
                 }
             }
         } else if (type === 'invitation_received') {
-            if (window.handleInvitationNotification) {
-                window.handleInvitationNotification(parsed);
-            }
+            handleInvitationNotification(parsed);
         } else if (type === 'channel_deleted') {
             const channelLink = document.querySelector(
                 `.channel-link[data-channel-slug="${parsed.channelSlug}"]`,
@@ -615,8 +596,8 @@ export function handleSseEvent(type, data) {
                 if (oobElem) {
                     const id = oobElem.id;
                     const existing = document.getElementById(id);
-                    if (existing && window.Idiomorph) {
-                        window.Idiomorph.morph(existing, oobElem);
+                    if (existing) {
+                        Idiomorph.morph(existing, oobElem);
                     }
                 }
             }
@@ -628,8 +609,8 @@ export function handleSseEvent(type, data) {
                 if (cardElem) {
                     const id = cardElem.id;
                     const existing = document.getElementById(id);
-                    if (existing && window.Idiomorph) {
-                        window.Idiomorph.morph(existing, cardElem);
+                    if (existing) {
+                        Idiomorph.morph(existing, cardElem);
                     }
                 }
             }
@@ -668,13 +649,3 @@ document.body.addEventListener('htmx:sseMessage', (event) => {
     if (!type) return;
     handleSseEvent(type, data);
 });
-
-
-// Global window binds
-window.connectMercure = () => {
-}; // No-op, managed by HTMX
-window.initTypingIndicator = initTypingIndicator;
-window.handlePinChange = () => {
-}; // No-op, managed by HTMX OOB
-window.showOfflineBanner = showOfflineBanner;
-window.manualReconnect = manualReconnect;

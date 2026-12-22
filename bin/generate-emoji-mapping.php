@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 /**
  * Generates assets/modules/emoji-aliases.js and src/Service/EmojiMapping.php from the canonical
- * source file assets/modules/emoji-aliases.json.
+ * source file data/emoji-aliases.json.
  *
  * Usage: php bin/generate-emoji-mapping.php
  */
 
-$jsonPath = __DIR__.'/../assets/modules/emoji-aliases.json';
+$jsonPath = __DIR__.'/../data/emoji-aliases.json';
 $jsPath = __DIR__.'/../assets/modules/emoji-aliases.js';
 $phpPath = __DIR__.'/../src/Service/EmojiMapping.php';
 
@@ -50,7 +50,7 @@ $php .= "    ];\n\n";
 $php .= "    public static function getShortcode(string \$emoji): ?string\n";
 $php .= "    {\n";
 $php .= "        \$shortcode = array_search(\$emoji, self::MAPPING, true);\n\n";
-$php .= "        return \$shortcode ? (string)\$shortcode : null;\n";
+$php .= "        return \$shortcode ? (string) \$shortcode : null;\n";
 $php .= "    }\n";
 $php .= "}\n";
 

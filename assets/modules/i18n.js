@@ -1,7 +1,6 @@
 /**
  * Parses server-provided translations from the non-executable JSON block
- * `<script type="application/json" id="app-translations">` and exposes `window.trans()`.
- * Must be imported before any module that evaluates `window.trans(...)` at load time.
+ * `<script type="application/json" id="app-translations">` and exposes `trans()`.
  */
 function loadAppTranslations() {
     const el = document.getElementById('app-translations');
@@ -14,12 +13,12 @@ function loadAppTranslations() {
     }
 }
 
-window.AppTranslations = loadAppTranslations();
+const translations = loadAppTranslations();
 
-window.trans = function (key, placeholders = {}) {
-    let translation = (window.AppTranslations && window.AppTranslations[key]) || key;
+export function trans(key, placeholders = {}) {
+    let translation = translations[key] || key;
     for (const [placeholder, value] of Object.entries(placeholders)) {
         translation = translation.replace(placeholder, value);
     }
     return translation;
-};
+}

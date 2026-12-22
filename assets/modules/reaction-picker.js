@@ -1,3 +1,4 @@
+import htmx from 'htmx.org';
 import { getOrBuildSharedEmojiPickerDOM } from './emoji.js';
 
 /**
@@ -44,10 +45,10 @@ export function initReactionPicker() {
             if (!emojiPickerContainer) {
                 const { element, focusSearch: focusSearchFn } = await getOrBuildSharedEmojiPickerDOM((emoji) => {
                     const msgId = emojiPickerContainer?.dataset.messageId;
-                    if (emoji && msgId && window.htmx) {
+                    if (emoji && msgId) {
                         const targetFeedItem = document.querySelector(`.feed-item[data-message-id="${msgId}"]`);
                         if (targetFeedItem) {
-                            window.htmx.ajax('POST', `/messages/${msgId}/react/${encodeURIComponent(emoji)}`, {
+                            htmx.ajax('POST', `/messages/${msgId}/react/${encodeURIComponent(emoji)}`, {
                                 target: targetFeedItem,
                                 swap: 'outerHTML',
                             });

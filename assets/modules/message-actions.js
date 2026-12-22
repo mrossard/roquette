@@ -19,9 +19,6 @@ export function scrollToMessage(messageId) {
     }
 }
 
-// Expose globally
-window.scrollToMessage = scrollToMessage;
-
 // Intercept clicks on jumpTo links within the same channel to scroll without reloading
 document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href*="jumpTo="]');
@@ -93,9 +90,6 @@ export function toggleReminderDropdown(button, event) {
         }
     }
 }
-
-// Expose globally for inline onclick
-window.toggleReminderDropdown = toggleReminderDropdown;
 
 // Menu contextuel des messages
 document.addEventListener('click', (e) => {

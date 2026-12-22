@@ -1,3 +1,5 @@
+import { trans } from './i18n.js';
+
 /**
  * Piège le focus à l'intérieur d'un élément <dialog> pour l'accessibilité.
  *
@@ -95,18 +97,18 @@ export function showCustomConfirm(message, callback, options = {}) {
 
     if (options.variant === 'danger' || options.variant === 'delete') {
         iconEl.textContent = options.icon || '🗑️';
-        titleEl.textContent = options.title || (window.trans ? window.trans('Supprimer ?') : 'Supprimer ?');
-        okBtn.textContent = options.okText || (window.trans ? window.trans('Supprimer') : 'Supprimer');
+        titleEl.textContent = options.title || trans('Supprimer ?');
+        okBtn.textContent = options.okText || trans('Supprimer');
     } else if (options.variant === 'warning') {
         iconEl.textContent = options.icon || '🚪';
-        titleEl.textContent = options.title || (window.trans ? window.trans('Quitter ?') : 'Quitter ?');
-        okBtn.textContent = options.okText || (window.trans ? window.trans('Quitter') : 'Quitter');
+        titleEl.textContent = options.title || trans('Quitter ?');
+        okBtn.textContent = options.okText || trans('Quitter');
         titleEl.classList.add('warning-type');
         okBtn.classList.add('warning-type');
     } else {
         iconEl.textContent = options.icon || '❓';
-        titleEl.textContent = options.title || (window.trans ? window.trans('Confirmer ?') : 'Confirmer ?');
-        okBtn.textContent = options.okText || (window.trans ? window.trans('Confirmer') : 'Confirmer');
+        titleEl.textContent = options.title || trans('Confirmer ?');
+        okBtn.textContent = options.okText || trans('Confirmer');
         titleEl.classList.add('info-type');
         okBtn.classList.add('info-type');
     }
@@ -208,7 +210,7 @@ export function openExternalImageLightbox(url) {
         dialog.className = 'modal-backdrop-dialog';
         dialog.setAttribute('role', 'dialog');
         dialog.setAttribute('aria-modal', 'true');
-        dialog.setAttribute('aria-label', window.trans ? window.trans("Aperçu de l'image") : "Aperçu de l'image");
+        dialog.setAttribute('aria-label', trans("Aperçu de l'image"));
         document.body.appendChild(dialog);
 
         // Fermer en cliquant sur le backdrop
@@ -218,15 +220,15 @@ export function openExternalImageLightbox(url) {
     }
 
     // Build safely via DOM API to prevent XSS from injected URLs
-    dialog.innerHTML = '';
+    dialog.replaceChildren();
     const content = document.createElement('div');
     content.className = 'lightbox-content';
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'btn-close-lightbox';
-    closeBtn.setAttribute('aria-label', window.trans ? window.trans("Fermer l'aperçu") : "Fermer l'aperçu");
-    closeBtn.innerHTML = '&times;';
+    closeBtn.setAttribute('aria-label', trans("Fermer l'aperçu"));
+    closeBtn.textContent = '×';
     closeBtn.addEventListener('click', () => closeModal('image-lightbox'));
 
     const img = document.createElement('img');
@@ -241,7 +243,7 @@ export function openExternalImageLightbox(url) {
     link.setAttribute('href', url);
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener noreferrer');
-    link.textContent = window.trans ? window.trans('Ouvrir') : 'Ouvrir';
+    link.textContent = trans('Ouvrir');
 
     caption.appendChild(link);
     content.appendChild(closeBtn);
@@ -339,7 +341,7 @@ document.addEventListener('close', (e) => {
     if (e.target.tagName === 'DIALOG' && e.target.closest('#modal-container')) {
         setTimeout(() => {
             const container = document.getElementById('modal-container');
-            if (container) container.innerHTML = '';
+            if (container) container.replaceChildren();
         }, 100);
     }
 }, true); // Capture phase is required because the close event does not bubble

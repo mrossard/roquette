@@ -1,8 +1,10 @@
+import htmx from 'htmx.org';
 import { getFreshCsrfToken, fetchWithCsrf } from './csrf.js';
 import { logger } from './logger.js';
+import { trans } from './i18n.js';
 
-const trans = (key) => (window.AppTranslations && window.AppTranslations[key]) || key;
 const initializedNotificationBtns = new WeakSet();
+const processedNotificationMessageIds = new Set();
 
 function isCurrentUserBusy() {
     const statusBadge = document.getElementById('mercure-status');
@@ -174,11 +176,7 @@ export function sendDesktopNotification(title, body, icon = null, tag = null, ur
                 window.focus();
                 // Check if we are already on that URL to avoid reloading
                 if (window.location.pathname !== url) {
-                    if (window.htmx) {
-                        window.htmx.ajax('GET', url, {target: 'body', pushUrl: true});
-                    } else {
-                        window.location.href = url;
-                    }
+                    htmx.ajax('GET', url, {target: 'body', pushUrl: true});
                 }
             };
         }
@@ -298,16 +296,51 @@ export function setupNotificationHeaderButton() {
     });
 }
 
+function createNotificationBadge(variant, text) {
+    const badge = document.createElement('div');
+    badge.className = `notification-status-badge ${variant}`;
+    const span = document.createElement('span');
+    span.textContent = text;
+    badge.appendChild(span);
+    return badge;
+}
+
+function createNotificationToggleRow(labelText, checkboxId, checked, marginBottom) {
+    const row = document.createElement('div');
+    row.style.cssText = `display: flex; align-items: center; justify-content: space-between; margin-bottom: ${marginBottom}; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; border: 1px solid var(--border-glass);`;
+
+    const labelSpan = document.createElement('span');
+    labelSpan.style.cssText = 'font-size: 0.9rem; color: var(--text-primary);';
+    labelSpan.textContent = labelText;
+
+    const switchLabel = document.createElement('label');
+    switchLabel.className = 'switch';
+    switchLabel.style.cssText = 'position: relative; display: inline-block; width: 44px; height: 24px;';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = checkboxId;
+    checkbox.checked = checked;
+    checkbox.style.cssText = 'opacity: 0; width: 0; height: 0;';
+
+    const slider = document.createElement('span');
+    slider.className = 'slider round';
+    slider.style.cssText = `position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: ${checked ? 'var(--accent-cyan)' : 'rgba(255, 255, 255, 0.1)'}; transition: .3s; border-radius: 24px; border: 1px solid var(--border-glass);`;
+
+    switchLabel.append(checkbox, slider);
+    row.append(labelSpan, switchLabel);
+
+    return { row, checkbox, slider };
+}
+
 export function updateSettingsPageUI() {
     const container = document.getElementById('notification-settings-content');
     if (!container) return;
 
     if (!('Notification' in window)) {
-        container.innerHTML = `
-            <div class="notification-status-badge denied">
-                <span>⚠️ Les notifications ne sont pas supportées par votre navigateur.</span>
-            </div>
-        `;
+        container.replaceChildren(
+            createNotificationBadge('denied', '⚠️ Les notifications ne sont pas supportées par votre navigateur.'),
+        );
         return;
     }
 
@@ -315,19 +348,21 @@ export function updateSettingsPageUI() {
     const enabled = localStorage.getItem('roquette_notifications_enabled') !== 'false';
 
     if (permission === 'default') {
-        container.innerHTML = `
-            <div class="notification-status-badge default">
-                <span>🔔 ${trans('Les notifications ne sont pas encore configurées.')}</span>
-            </div>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-                ${trans('Pour recevoir des alertes de bureau, vous devez autoriser Roquette à vous envoyer des notifications.')}
-            </p>
-            <button id="enable-notifications-btn" class="btn-submit" style="width: 100%;">
-                ${trans('Autoriser les notifications')}
-            </button>
-        `;
+        const badge = createNotificationBadge('default', `🔔 ${trans('Les notifications ne sont pas encore configurées.')}`);
+        const desc = document.createElement('p');
+        desc.style.cssText = 'font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;';
+        desc.textContent = trans('Pour recevoir des alertes de bureau, vous devez autoriser Roquette à vous envoyer des notifications.');
 
-        document.getElementById('enable-notifications-btn')?.addEventListener('click', () => {
+        const enableBtn = document.createElement('button');
+        enableBtn.id = 'enable-notifications-btn';
+        enableBtn.type = 'button';
+        enableBtn.className = 'btn-submit';
+        enableBtn.style.width = '100%';
+        enableBtn.textContent = trans('Autoriser les notifications');
+
+        container.replaceChildren(badge, desc, enableBtn);
+
+        enableBtn.addEventListener('click', () => {
             Notification.requestPermission().then(newPermission => {
                 if (newPermission === 'granted') {
                     localStorage.setItem('roquette_notifications_enabled', 'true');
@@ -347,62 +382,43 @@ export function updateSettingsPageUI() {
     } else if (permission === 'granted') {
         const soundEnabled = localStorage.getItem('roquette_notifications_sound') !== 'false';
 
-        container.innerHTML = `
-            <div class="notification-status-badge granted">
-                <span>✅ ${trans('Les notifications sont autorisées dans votre navigateur.')}</span>
-            </div>
+        const badge = createNotificationBadge('granted', `✅ ${trans('Les notifications sont autorisées dans votre navigateur.')}`);
+        const desktopToggle = createNotificationToggleRow(`🔔 ${trans('Notifications de bureau')}`, 'notification-toggle-checkbox', enabled, '0.75rem');
+        const soundToggle = createNotificationToggleRow(`🔊 ${trans('Son de notification')}`, 'notification-sound-checkbox', soundEnabled, '1.25rem');
 
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; border: 1px solid var(--border-glass);">
-                <span style="font-size: 0.9rem; color: var(--text-primary);">🔔 ${trans('Notifications de bureau')}</span>
-                <label class="switch" style="position: relative; display: inline-block; width: 44px; height: 24px;">
-                    <input type="checkbox" id="notification-toggle-checkbox" ${enabled ? 'checked' : ''} style="opacity: 0; width: 0; height: 0;">
-                    <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: ${enabled ? 'var(--accent-cyan)' : 'rgba(255, 255, 255, 0.1)'}; transition: .3s; border-radius: 24px; border: 1px solid var(--border-glass);"></span>
-                </label>
-            </div>
+        const actionsRow = document.createElement('div');
+        actionsRow.style.cssText = 'display: flex; gap: 0.5rem;';
 
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; border: 1px solid var(--border-glass);">
-                <span style="font-size: 0.9rem; color: var(--text-primary);">🔊 ${trans('Son de notification')}</span>
-                <label class="switch" style="position: relative; display: inline-block; width: 44px; height: 24px;">
-                    <input type="checkbox" id="notification-sound-checkbox" ${soundEnabled ? 'checked' : ''} style="opacity: 0; width: 0; height: 0;">
-                    <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: ${soundEnabled ? 'var(--accent-cyan)' : 'rgba(255, 255, 255, 0.1)'}; transition: .3s; border-radius: 24px; border: 1px solid var(--border-glass);"></span>
-                </label>
-            </div>
+        const testBtn = document.createElement('button');
+        testBtn.id = 'test-notification-btn';
+        testBtn.type = 'button';
+        testBtn.className = 'btn-submit';
+        testBtn.style.cssText = 'flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); color: var(--text-primary);';
+        testBtn.textContent = trans('Envoyer un test');
+        if (!enabled) {
+            testBtn.disabled = true;
+            testBtn.style.opacity = '0.5';
+            testBtn.style.cursor = 'not-allowed';
+        }
+        actionsRow.appendChild(testBtn);
 
-            <div style="display: flex; gap: 0.5rem;">
-                <button id="test-notification-btn" class="btn-submit" style="flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); color: var(--text-primary);" ${!enabled ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}>
-                    ${trans('Envoyer un test')}
-                </button>
-            </div>
-        `;
+        container.replaceChildren(badge, desktopToggle.row, soundToggle.row, actionsRow);
 
-        const checkbox = document.getElementById('notification-toggle-checkbox');
-        const soundCheckbox = document.getElementById('notification-sound-checkbox');
-        const slider = container.querySelector('.slider');
-        const testBtn = document.getElementById('test-notification-btn');
-
-        checkbox?.addEventListener('change', (e) => {
+        desktopToggle.checkbox.addEventListener('change', (e) => {
             const isChecked = e.target.checked;
             localStorage.setItem('roquette_notifications_enabled', isChecked.toString());
 
-            if (slider) {
-                slider.style.backgroundColor = isChecked ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.1)';
-            }
-
-            if (testBtn) {
-                if (isChecked) {
-                    testBtn.removeAttribute('disabled');
-                    testBtn.style.opacity = '1';
-                    testBtn.style.cursor = 'pointer';
-                } else {
-                    testBtn.setAttribute('disabled', 'disabled');
-                    testBtn.style.opacity = '0.5';
-                    testBtn.style.cursor = 'not-allowed';
-                }
-            }
+            desktopToggle.slider.style.backgroundColor = isChecked ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.1)';
 
             if (isChecked) {
+                testBtn.removeAttribute('disabled');
+                testBtn.style.opacity = '1';
+                testBtn.style.cursor = 'pointer';
                 subscribePush();
             } else {
+                testBtn.setAttribute('disabled', 'disabled');
+                testBtn.style.opacity = '0.5';
+                testBtn.style.cursor = 'not-allowed';
                 unsubscribePush();
             }
 
@@ -412,29 +428,24 @@ export function updateSettingsPageUI() {
             }
         });
 
-        soundCheckbox?.addEventListener('change', (e) => {
+        soundToggle.checkbox.addEventListener('change', (e) => {
             localStorage.setItem('roquette_notifications_sound', e.target.checked.toString());
-            const soundSlider = soundCheckbox.nextElementSibling;
-            if (soundSlider) {
-                soundSlider.style.backgroundColor = e.target.checked ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.1)';
-            }
+            soundToggle.slider.style.backgroundColor = e.target.checked ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.1)';
         });
 
-        testBtn?.addEventListener('click', () => {
+        testBtn.addEventListener('click', () => {
             sendDesktopNotification(
                 trans('Test de notification 🚀'),
                 trans('Ceci est une notification de test de Roquette.')
             );
         });
     } else if (permission === 'denied') {
-        container.innerHTML = `
-            <div class="notification-status-badge denied">
-                <span>❌ ${trans('Les notifications sont bloquées par votre navigateur.')}</span>
-            </div>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 0;">
-                ${trans('Veuillez autoriser les notifications pour ce site dans les paramètres de votre navigateur afin de pouvoir recevoir les alertes.')}
-            </p>
-        `;
+        const badge = createNotificationBadge('denied', `❌ ${trans('Les notifications sont bloquées par votre navigateur.')}`);
+        const desc = document.createElement('p');
+        desc.style.cssText = 'font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 0;';
+        desc.textContent = trans('Veuillez autoriser les notifications pour ce site dans les paramètres de votre navigateur afin de pouvoir recevoir les alertes.');
+
+        container.replaceChildren(badge, desc);
     }
 }
 
@@ -459,17 +470,14 @@ export function handleGlobalNotification(data) {
 
     // Deduplicate by messageId to prevent counting the same message multiple times
     if (data.messageId) {
-        if (!window.processedNotificationMessageIds) {
-            window.processedNotificationMessageIds = new Set();
-        }
-        if (window.processedNotificationMessageIds.has(data.messageId)) {
+        if (processedNotificationMessageIds.has(data.messageId)) {
             logger.log(`[Notification] Skipping duplicate notification for messageId ${data.messageId}`);
             return;
         }
-        window.processedNotificationMessageIds.add(data.messageId);
-        if (window.processedNotificationMessageIds.size > 500) {
-            const oldest = window.processedNotificationMessageIds.values().next().value;
-            window.processedNotificationMessageIds.delete(oldest);
+        processedNotificationMessageIds.add(data.messageId);
+        if (processedNotificationMessageIds.size > 500) {
+            const oldest = processedNotificationMessageIds.values().next().value;
+            processedNotificationMessageIds.delete(oldest);
         }
     }
 
@@ -726,10 +734,10 @@ export function handleInvitationNotification(data) {
     const invitationsList = document.querySelector('.invitations-list');
     if (!invitationsSection || !invitationsList) return;
 
-    // Parse the HTML string using a temp div
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = data.html.trim();
-    const newInviteItem = tempDiv.firstChild;
+    // Parse the server-rendered HTML fragment via DOMParser
+    const parsedDoc = new DOMParser().parseFromString(data.html.trim(), 'text/html');
+    const newInviteItem = parsedDoc.body.firstElementChild;
+    if (!newInviteItem) return;
 
     // Append to invitations list
     invitationsList.appendChild(newInviteItem);
@@ -738,9 +746,7 @@ export function handleInvitationNotification(data) {
     invitationsSection.style.display = 'block';
 
     // Process with HTMX so it works when clicked
-    if (window.htmx) {
-        window.htmx.process(newInviteItem);
-    }
+    htmx.process(newInviteItem);
 }
 
 export function handleChannelDeletedNotification(data) {
@@ -759,16 +765,6 @@ export function handleChannelDeletedNotification(data) {
         }
     }
 }
-
-// Expose functions globally to keep window compatibility
-window.sendDesktopNotification = sendDesktopNotification;
-window.setupNotificationHeaderButton = setupNotificationHeaderButton;
-window.subscribePush = subscribePush;
-window.unsubscribePush = unsubscribePush;
-window.updateSettingsPageUI = updateSettingsPageUI;
-window.handleGlobalNotification = handleGlobalNotification;
-window.handleInvitationNotification = handleInvitationNotification;
-window.handleChannelDeletedNotification = handleChannelDeletedNotification;
 
 let originalFaviconHref = null;
 let faviconImage = null;
@@ -934,8 +930,4 @@ export function initFaviconNotificationBadge() {
     faviconObserver = observer;
     observedTarget = currentTarget;
 }
-
-window.updateFaviconUnreadCount = updateFaviconUnreadCount;
-window.initFaviconNotificationBadge = initFaviconNotificationBadge;
-window.markActiveChannelAsReadIfFocused = markActiveChannelAsReadIfFocused;
 

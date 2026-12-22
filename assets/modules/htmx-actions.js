@@ -1,3 +1,24 @@
+import htmx from 'htmx.org';
+import { openGlobalSearch, closeGlobalSearch, clearSearchFilters } from './global-search.js';
+import { toggleSearchBuilder, updateSearchQueryFromBuilder } from './search-builder.js';
+import {
+    toggleSubChannelsSidebar,
+    toggleFilesSidebar,
+    toggleMobileChannelDetails,
+    filterFiles,
+} from './sidebar.js';
+import { removePollOption, getPollOptionCount } from './poll-options.js';
+import {
+    showKanbanAddColumnModal,
+    hideKanbanAddColumnModal,
+    toggleKanbanCardMenu,
+    enableKanbanColumnRename,
+    cancelKanbanColumnRename,
+} from './kanban.js';
+import { toggleReminderDropdown, scrollToMessage } from './message-actions.js';
+import { openExternalImageLightbox, closeModal } from './modal.js';
+import { switchDirectoryTab } from './directory.js';
+
 /**
  * Delegated DOM & HTMX action handlers replacing all inline `on*`, `hx-on:*`,
  * and `hx-vals="js:..."` attributes. Enables strict CSP (`script-src 'self' 'nonce-...'`)
@@ -63,27 +84,27 @@ function handleDataAction(actionEl, evt) {
     const action = actionEl.dataset.action;
     switch (action) {
         case 'open-global-search':
-            window.openGlobalSearch?.();
+            openGlobalSearch();
             break;
         case 'close-global-search':
-            window.closeGlobalSearch?.();
+            closeGlobalSearch();
             break;
         case 'toggle-search-builder':
-            window.toggleSearchBuilder?.();
+            toggleSearchBuilder();
             break;
         case 'toggle-subchannels-sidebar':
-            window.toggleSubChannelsSidebar?.();
+            toggleSubChannelsSidebar();
             break;
         case 'toggle-files-sidebar':
-            window.toggleFilesSidebar?.();
+            toggleFilesSidebar();
             break;
         case 'toggle-mobile-channel-details':
-            window.toggleMobileChannelDetails?.();
+            toggleMobileChannelDetails();
             break;
         case 'refresh-files-sidebar': {
             const container = document.getElementById('files-sidebar-list-container');
-            if (container && window.htmx) {
-                window.htmx.trigger(container, 'load-files');
+            if (container) {
+                htmx.trigger(container, 'load-files');
             }
             break;
         }
@@ -93,31 +114,26 @@ function handleDataAction(actionEl, evt) {
             break;
         }
         case 'remove-poll-option':
-            window.removePollOption?.(actionEl);
+            removePollOption(actionEl);
             break;
         case 'show-kanban-add-column':
             evt.preventDefault();
-            window.showKanbanAddColumnModal?.();
+            showKanbanAddColumnModal();
             break;
         case 'hide-kanban-add-column':
-            window.hideKanbanAddColumnModal?.();
+            hideKanbanAddColumnModal();
             break;
         case 'toggle-kanban-card-menu':
-            window.toggleKanbanCardMenu?.(Number(actionEl.dataset.messageId));
+            toggleKanbanCardMenu(Number(actionEl.dataset.messageId));
             break;
         case 'enable-kanban-column-rename':
-            window.enableKanbanColumnRename?.(Number(actionEl.dataset.columnId));
+            enableKanbanColumnRename(Number(actionEl.dataset.columnId));
             break;
         case 'cancel-kanban-column-rename':
-            window.cancelKanbanColumnRename?.(Number(actionEl.dataset.columnId));
+            cancelKanbanColumnRename(Number(actionEl.dataset.columnId));
             break;
         case 'toggle-reminder-dropdown':
-            if (window.toggleReminderDropdown) {
-                window.toggleReminderDropdown(actionEl, evt);
-            } else {
-                actionEl.nextElementSibling?.classList.toggle('show');
-                evt.stopPropagation();
-            }
+            toggleReminderDropdown(actionEl, evt);
             break;
         case 'trigger-edit-order':
             document.getElementById('btn-edit-order-trigger')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -168,7 +184,7 @@ export function initHtmxActions() {
         // External / inline image lightbox
         const lightboxImg = target.closest('.message-inline-image, [data-open-lightbox]');
         if (lightboxImg && lightboxImg.getAttribute('src')) {
-            window.openExternalImageLightbox?.(lightboxImg.getAttribute('src'));
+            openExternalImageLightbox(lightboxImg.getAttribute('src'));
             return;
         }
 
@@ -177,11 +193,7 @@ export function initHtmxActions() {
         if (closeModalBtn) {
             const modalId = closeModalBtn.getAttribute('data-close-modal');
             if (modalId) {
-                if (window.closeModal) {
-                    window.closeModal(modalId);
-                } else {
-                    document.getElementById(modalId)?.close?.();
-                }
+                closeModal(modalId);
             }
             return;
         }
@@ -189,7 +201,7 @@ export function initHtmxActions() {
         // Scroll to message by ID (pinned banner)
         const scrollMsgBtn = target.closest('[data-scroll-to-message]');
         if (scrollMsgBtn) {
-            window.scrollToMessage?.(Number(scrollMsgBtn.getAttribute('data-scroll-to-message')));
+            scrollToMessage(Number(scrollMsgBtn.getAttribute('data-scroll-to-message')));
             return;
         }
 
@@ -205,20 +217,20 @@ export function initHtmxActions() {
         // Directory tabs
         const directoryTabBtn = target.closest('[data-directory-tab]');
         if (directoryTabBtn) {
-            window.switchTab?.(directoryTabBtn.getAttribute('data-directory-tab'));
+            switchDirectoryTab(directoryTabBtn.getAttribute('data-directory-tab'));
             return;
         }
 
         // Files sidebar filter tabs
         const filesTabBtn = target.closest('[data-files-tab]');
         if (filesTabBtn) {
-            window.filterFiles?.(filesTabBtn.getAttribute('data-files-tab'));
+            filterFiles(filesTabBtn.getAttribute('data-files-tab'));
             return;
         }
 
         // Clear search / unread / thread filters
         if (target.closest('[data-clear-search-filters]')) {
-            window.clearSearchFilters?.();
+            clearSearchFilters();
             return;
         }
 
@@ -282,25 +294,12 @@ export function initHtmxActions() {
         }
 
         if (target.hasAttribute('data-search-builder-field')) {
-            window.updateSearchQueryFromBuilder?.();
+            updateSearchQueryFromBuilder();
             return;
         }
 
         if (target.id === 'statusOverride' && target instanceof HTMLSelectElement) {
-            if (target.value === 'busy') {
-                if (window.openBusyStatusModal) {
-                    window.openBusyStatusModal(
-                        () => {
-                            target.setAttribute('data-prev-value', 'busy');
-                        },
-                        () => {
-                            target.value = target.getAttribute('data-prev-value') || 'auto';
-                        },
-                    );
-                }
-            } else {
-                target.setAttribute('data-prev-value', target.value);
-            }
+            target.setAttribute('data-prev-value', target.value);
         }
     });
 
@@ -310,7 +309,7 @@ export function initHtmxActions() {
         if (!(target instanceof Element)) return;
 
         if (target.hasAttribute('data-search-builder-field')) {
-            window.updateSearchQueryFromBuilder?.();
+            updateSearchQueryFromBuilder();
             return;
         }
 
@@ -330,8 +329,7 @@ export function initHtmxActions() {
         if (!(elt instanceof Element)) return;
 
         if (elt.dataset.pollOptionsContainer) {
-            const count = window.getPollOptionCount ? window.getPollOptionCount(elt.dataset.pollOptionsContainer) : 0;
-            evt.detail.parameters.count = count;
+            evt.detail.parameters.count = getPollOptionCount(elt.dataset.pollOptionsContainer);
             evt.detail.parameters.inputClass = elt.dataset.pollInputClass || 'poll-option-input';
             evt.detail.parameters.isRequired = Number(elt.dataset.pollIsRequired || 0);
         }

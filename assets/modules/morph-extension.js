@@ -6,8 +6,6 @@ import { Idiomorph } from 'idiomorph';
 export function initMorphExtension(htmx) {
     if (!htmx || !Idiomorph) return;
 
-    window.Idiomorph = Idiomorph;
-
     function createMorphConfig(swapStyle) {
         if (swapStyle === 'morph' || swapStyle === 'morph:outerHTML') {
             return { morphStyle: 'outerHTML' };
