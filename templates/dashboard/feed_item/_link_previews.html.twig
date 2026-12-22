@@ -5,7 +5,7 @@
             <img src="{{ link|e('html_attr') }}"
                  alt="Image"
                  class="preview-image"
-                 onclick="openExternalImageLightbox(this.src)"
+                 data-open-lightbox
                  loading="lazy">
         </div>
     {% else %}

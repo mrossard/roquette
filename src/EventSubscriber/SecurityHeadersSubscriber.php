@@ -4,19 +4,26 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
+use App\Service\CspNonceService;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 readonly class SecurityHeadersSubscriber implements EventSubscriberInterface
 {
+    private CspNonceService $cspNonceService;
+
     public function __construct(
         #[Autowire(env: 'MERCURE_PUBLIC_URL')]
         private string $mercurePublicUrl,
         #[Autowire(env: 'EMOJI_BASE_URL')]
         private string $emojiBaseUrl,
-    ) {}
+        ?CspNonceService $cspNonceService = null,
+    ) {
+        $this->cspNonceService = $cspNonceService ?? new CspNonceService(new RequestStack());
+    }
 
     public static function getSubscribedEvents(): array
     {
@@ -58,10 +65,10 @@ readonly class SecurityHeadersSubscriber implements EventSubscriberInterface
         $imgSrc = "'self' data: https: http: " . $emojiHost; // Allow remote images/covers (Spotify, OpenGraph) and avatars
         $styleSrc = "'self' 'unsafe-inline' https://fonts.googleapis.com";
         $fontSrc = "'self' https://fonts.gstatic.com";
-        $scriptSrc = "'self' 'unsafe-inline'"; // Inline scripts & legacy inline handlers still require unsafe-inline; unsafe-eval and data: removed
+        $scriptSrc = sprintf("'self' 'nonce-%s'", $this->cspNonceService->getNonce());
 
         $csp = sprintf(
-            "default-src 'self' data:; script-src %s; worker-src 'self' data:; style-src %s; img-src %s; font-src %s; connect-src %s; media-src 'self' data:; frame-ancestors 'none'; object-src 'none';",
+            "default-src 'self'; script-src %s; worker-src 'self' data:; style-src %s; img-src %s; font-src %s; connect-src %s; media-src 'self' data:; frame-ancestors 'none'; object-src 'none';",
             $scriptSrc,
             $styleSrc,
             $imgSrc,

@@ -3,7 +3,8 @@
         <div class="directory-grid"
              style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
             {% for channel in allPublicChannels|sort((a, b) => a.name|lower <=> b.name|lower) %}
-                {% set isMember = channel.members.contains(app.user) %}
+                {% set isPrivateWorkspaceChannel = channel.workspace and not channel.workspace.isPublic %}
+                {% set isMember = channel.slug == 'general' or isPrivateWorkspaceChannel or channel.members.contains(app.user) %}
                 <div class="directory-card glass-panel fade-in"
                      style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-glass); border-radius: 0.75rem; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; transition: var(--transition-smooth); cursor: default;">
                     <div>
@@ -35,7 +36,7 @@
                         {% if isMember %}
                             <a href="{{ path('app_channel', {slug: channel.slug}) }}" class="btn-account"
                                style="flex: 1; text-align: center; justify-content: center; padding: 0.6rem;">{{ 'Ouvrir'|trans }}</a>
-                            {% if channel.slug != 'general' %}
+                            {% if channel.slug != 'general' and not isPrivateWorkspaceChannel %}
                                 <form action="{{ path('app_channel_leave', {slug: channel.slug}) }}" method="POST"
                                       style="flex: 1;" hx-boost="false"
                                       data-confirm="Quitter le canal #{{ channel.name }} ?">

@@ -4,88 +4,77 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="app-env" content="{{ app.environment }}">
-        <meta name="htmx-config" content='{"historyCacheSize": 0, "globalViewTransitions": true, "allowEval": false}'>
+        <meta name="htmx-config" content='{"historyCacheSize": 0, "globalViewTransitions": true, "allowEval": false, "allowScriptTags": false}'>
         {% if app.user %}
             <meta name="csrf-token" content="{{ csrf_token('app') }}">
             <meta name="vapid-public-key" content="{{ vapid_public_key }}">
             <meta name="channel-notifications" content="{{ get_user_channel_notifications_map(app.user)|json_encode|escape('html_attr') }}">
         {% endif %}
-        <script>
-            window.AppTranslations = {
-                "Rechercher un émoji...": "{{ 'Rechercher un émoji...'|trans|escape('js') }}",
-                "Aucun émoji ne correspond": "{{ 'Aucun émoji ne correspond'|trans|escape('js') }}",
-                "Visages & Personnes": "{{ 'Visages & Personnes'|trans|escape('js') }}",
-                "Animaux & Nature": "{{ 'Animaux & Nature'|trans|escape('js') }}",
-                "Nourriture & Boissons": "{{ 'Nourriture & Boissons'|trans|escape('js') }}",
-                "Activités & Loisirs": "{{ 'Activités & Loisirs'|trans|escape('js') }}",
-                "Voyages & Lieux": "{{ 'Voyages & Lieux'|trans|escape('js') }}",
-                "Objets & Outils": "{{ 'Objets & Outils'|trans|escape('js') }}",
-                "Symboles": "{{ 'Symboles'|trans|escape('js') }}",
-                "Drapeaux": "{{ 'Drapeaux'|trans|escape('js') }}",
-                "Connecté au Hub": "{{ 'Connecté au Hub'|trans|escape('js') }}",
-                "Connexion au Hub...": "{{ 'Connexion au Hub...'|trans|escape('js') }}",
-                "Erreur: Hub non configuré": "{{ 'Erreur: Hub non configuré'|trans|escape('js') }}",
-                "Connexion interrompue": "{{ 'Connexion interrompue'|trans|escape('js') }}",
-                "Erreur de connexion": "{{ 'Erreur de connexion'|trans|escape('js') }}",
-                "Connexion au serveur instable. Reconnexion en cours...": "{{ 'Connexion au serveur instable. Reconnexion en cours...'|trans|escape('js') }}",
-                "Connexion au serveur perdue. Tentative de reconnexion...": "{{ 'Connexion au serveur perdue. Tentative de reconnexion...'|trans|escape('js') }}",
-                "Activer les notifications": "{{ 'Activer les notifications'|trans|escape('js') }}",
-                "Activer les notifications de bureau": "{{ 'Activer les notifications de bureau'|trans|escape('js') }}",
-                "Notifications actives (cliquez pour désactiver)": "{{ 'Notifications actives (cliquez pour désactiver)'|trans|escape('js') }}",
-                "Notifications désactivées (cliquez pour activer)": "{{ 'Notifications désactivées (cliquez pour activer)'|trans|escape('js') }}",
-                "Notifications bloquées. Modifiez les autorisations de votre navigateur.": "{{ 'Notifications bloquées. Modifiez les autorisations de votre navigateur.'|trans|escape('js') }}",
-                "Notifications activées ! 🚀": "{{ 'Notifications activées ! 🚀'|trans|escape('js') }}",
-                "Vous recevrez désormais des alertes pour les nouveaux messages et invitations.": "{{ 'Vous recevrez désormais des alertes pour les nouveaux messages et invitations.'|trans|escape('js') }}",
-                "Notifications réactivées ! 🔔": "{{ 'Notifications réactivées ! 🔔'|trans|escape('js') }}",
-                "Les alertes de bureau sont à nouveau actives.": "{{ 'Les alertes de bureau sont à nouveau actives.'|trans|escape('js') }}",
-                "Test de notification 🚀": "{{ 'Test de notification 🚀'|trans|escape('js') }}",
-                "Ceci est une notification de test de Roquette.": "{{ 'Ceci est une notification de test de Roquette.'|trans|escape('js') }}",
-                "Nouvelle invitation 🔒": "{{ 'Nouvelle invitation 🔒'|trans|escape('js') }}",
-                "%sender% vous a invité à rejoindre le canal #%channelName%": "{{ '%sender% vous a invité à rejoindre le canal #%channelName%'|trans|escape('js') }}",
-                "Mention dans %channelName%": "{{ 'Mention dans %channelName%'|trans|escape('js') }}",
-                "Nouveau message 🚀": "{{ 'Nouveau message 🚀'|trans|escape('js') }}",
-                "@%author% vous a mentionné : %content%": "{{ '@%author% vous a mentionné : %content%'|trans|escape('js') }}",
-                "Nouveau message": "{{ 'Nouveau message'|trans|escape('js') }}",
-                "En attente de connexion...": "{{ 'En attente de connexion...'|trans|escape('js') }}",
-                "Envoi en cours...": "{{ 'Envoi en cours...'|trans|escape('js') }}",
-                "Connexion perdue. Nouvel essai...": "{{ 'Connexion perdue. Nouvel essai...'|trans|escape('js') }}",
-                "Votre session a expiré. Redirection vers la page de connexion dans 5 secondes...": "{{ 'Votre session a expiré. Redirection vers la page de connexion dans 5 secondes...'|trans|escape('js') }}",
-                "Session expirée...": "{{ 'Session expirée...'|trans|escape('js') }}",
-                "Reconnexion": "{{ 'Reconnexion'|trans|escape('js') }}",
-                "Vérification...": "{{ 'Vérification...'|trans|escape('js') }}",
-                "Le serveur ne répond pas. Veuillez réessayer dans quelques instants.": "{{ 'Le serveur ne répond pas. Veuillez réessayer dans quelques instants.'|trans|escape('js') }}",
-                "Le fichier %fileName% dépasse la taille maximale de 10 MB.": "{{ 'Le fichier %fileName% dépasse la taille maximale de 10 MB.'|trans|escape('js') }}",
-                "Terminer l'organisation": "{{ 'Terminer l\'organisation'|trans|escape('js') }}",
-                "Ordonner les canaux": "{{ 'Ordonner les canaux'|trans|escape('js') }}",
-                "Dernier message :": "{{ 'Dernier message :'|trans|escape('js') }}",
-                "status.online": "{{ 'status.online'|trans|escape('js') }}",
-                "status.away": "{{ 'status.away'|trans|escape('js') }}",
-                "status.busy": "{{ 'status.busy'|trans|escape('js') }}",
-                "status.offline": "{{ 'status.offline'|trans|escape('js') }}",
-                "Ouvrir": "{{ 'Ouvrir'|trans|escape('js') }}",
-                "Aperçu de l'image": "{{ 'Aperçu de l\'image'|trans|escape('js') }}",
-                "Fermer l'aperçu": "{{ 'Fermer l\'aperçu'|trans|escape('js') }}",
-                "Commandes disponibles": "{{ 'Commandes disponibles'|trans|escape('js') }}",
-                "Aucun résultat": "{{ 'Aucun résultat'|trans|escape('js') }}",
-                "Poser une question à l'Assistant Roquette": "{{ 'Poser une question à l\'Assistant Roquette'|trans|escape('js') }}",
-                "Créer un sondage interactif via l'IA": "{{ 'Créer un sondage interactif via l\'IA'|trans|escape('js') }}",
-                "%count% message(s) à modérer": "{{ '%count% message(s) à modérer'|trans|escape('js') }}",
-
-                "Envoyer le shrug ¯\\_(ツ)_/¯": "{{ 'Envoyer le shrug ¯\\_(ツ)_/¯'|trans|escape('js') }}",
-                "Action": "{{ 'Action'|trans|escape('js') }}",
-                "Changer la couleur de votre pseudo": "{{ 'Changer la couleur de votre pseudo'|trans|escape('js') }}",
-                "Tous les canaux": "{{ 'Tous les canaux'|trans|escape('js') }}"
-            };
-
-            window.trans = function(key, placeholders = {}) {
-                let translation = window.AppTranslations[key] || key;
-                for (const [placeholder, value] of Object.entries(placeholders)) {
-                    translation = translation.replace(placeholder, value);
-                }
-                return translation;
-            };
-        </script>
-        <script>
+        <script type="application/json" id="app-translations">{{ {
+            "Rechercher un émoji...": "Rechercher un émoji..."|trans,
+            "Aucun émoji ne correspond": "Aucun émoji ne correspond"|trans,
+            "Visages & Personnes": "Visages & Personnes"|trans,
+            "Animaux & Nature": "Animaux & Nature"|trans,
+            "Nourriture & Boissons": "Nourriture & Boissons"|trans,
+            "Activités & Loisirs": "Activités & Loisirs"|trans,
+            "Voyages & Lieux": "Voyages & Lieux"|trans,
+            "Objets & Outils": "Objets & Outils"|trans,
+            "Symboles": "Symboles"|trans,
+            "Drapeaux": "Drapeaux"|trans,
+            "Connecté au Hub": "Connecté au Hub"|trans,
+            "Connexion au Hub...": "Connexion au Hub..."|trans,
+            "Erreur: Hub non configuré": "Erreur: Hub non configuré"|trans,
+            "Connexion interrompue": "Connexion interrompue"|trans,
+            "Erreur de connexion": "Erreur de connexion"|trans,
+            "Connexion au serveur instable. Reconnexion en cours...": "Connexion au serveur instable. Reconnexion en cours..."|trans,
+            "Connexion au serveur perdue. Tentative de reconnexion...": "Connexion au serveur perdue. Tentative de reconnexion..."|trans,
+            "Activer les notifications": "Activer les notifications"|trans,
+            "Activer les notifications de bureau": "Activer les notifications de bureau"|trans,
+            "Notifications actives (cliquez pour désactiver)": "Notifications actives (cliquez pour désactiver)"|trans,
+            "Notifications désactivées (cliquez pour activer)": "Notifications désactivées (cliquez pour activer)"|trans,
+            "Notifications bloquées. Modifiez les autorisations de votre navigateur.": "Notifications bloquées. Modifiez les autorisations de votre navigateur."|trans,
+            "Notifications activées ! 🚀": "Notifications activées ! 🚀"|trans,
+            "Vous recevrez désormais des alertes pour les nouveaux messages et invitations.": "Vous recevrez désormais des alertes pour les nouveaux messages et invitations."|trans,
+            "Notifications réactivées ! 🔔": "Notifications réactivées ! 🔔"|trans,
+            "Les alertes de bureau sont à nouveau actives.": "Les alertes de bureau sont à nouveau actives."|trans,
+            "Test de notification 🚀": "Test de notification 🚀"|trans,
+            "Ceci est une notification de test de Roquette.": "Ceci est une notification de test de Roquette."|trans,
+            "Nouvelle invitation 🔒": "Nouvelle invitation 🔒"|trans,
+            "%sender% vous a invité à rejoindre le canal #%channelName%": "%sender% vous a invité à rejoindre le canal #%channelName%"|trans,
+            "Mention dans %channelName%": "Mention dans %channelName%"|trans,
+            "Nouveau message 🚀": "Nouveau message 🚀"|trans,
+            "@%author% vous a mentionné : %content%": "@%author% vous a mentionné : %content%"|trans,
+            "Nouveau message": "Nouveau message"|trans,
+            "En attente de connexion...": "En attente de connexion..."|trans,
+            "Envoi en cours...": "Envoi en cours..."|trans,
+            "Connexion perdue. Nouvel essai...": "Connexion perdue. Nouvel essai..."|trans,
+            "Votre session a expiré. Redirection vers la page de connexion dans 5 secondes...": "Votre session a expiré. Redirection vers la page de connexion dans 5 secondes..."|trans,
+            "Session expirée...": "Session expirée..."|trans,
+            "Reconnexion": "Reconnexion"|trans,
+            "Vérification...": "Vérification..."|trans,
+            "Le serveur ne répond pas. Veuillez réessayer dans quelques instants.": "Le serveur ne répond pas. Veuillez réessayer dans quelques instants."|trans,
+            "Le fichier %fileName% dépasse la taille maximale de 10 MB.": "Le fichier %fileName% dépasse la taille maximale de 10 MB."|trans,
+            "Terminer l'organisation": "Terminer l'organisation"|trans,
+            "Ordonner les canaux": "Ordonner les canaux"|trans,
+            "Dernier message :": "Dernier message :"|trans,
+            "status.online": "status.online"|trans,
+            "status.away": "status.away"|trans,
+            "status.busy": "status.busy"|trans,
+            "status.offline": "status.offline"|trans,
+            "Ouvrir": "Ouvrir"|trans,
+            "Aperçu de l'image": "Aperçu de l'image"|trans,
+            "Fermer l'aperçu": "Fermer l'aperçu"|trans,
+            "Commandes disponibles": "Commandes disponibles"|trans,
+            "Aucun résultat": "Aucun résultat"|trans,
+            "Poser une question à l'Assistant Roquette": "Poser une question à l'Assistant Roquette"|trans,
+            "Créer un sondage interactif via l'IA": "Créer un sondage interactif via l'IA"|trans,
+            "%count% message(s) à modérer": "%count% message(s) à modérer"|trans,
+            "Envoyer le shrug ¯\\_(ツ)_/¯": "Envoyer le shrug ¯\\_(ツ)_/¯"|trans,
+            "Action": "Action"|trans,
+            "Changer la couleur de votre pseudo": "Changer la couleur de votre pseudo"|trans,
+            "Tous les canaux": "Tous les canaux"|trans
+        }|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+        <script nonce="{{ csp_nonce() }}">
             (function() {
                 const theme = {% if app.user %}'{{ app.user.theme|escape('js') }}'{% else %}localStorage.getItem('theme') || 'dark'{% endif %};
                 document.documentElement.setAttribute('data-theme', theme);
@@ -116,7 +105,7 @@
         {% endblock %}
 
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', { nonce: csp_nonce() }) }}{% endblock %}
         {% endblock %}
 
         {% set frankenphpHotReload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}

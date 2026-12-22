@@ -40,7 +40,7 @@
             {% if not workspace.isPublic %}
                 <hr style="margin: 1.5rem 0; border-color: var(--border-glass);">
                 <form action="{{ path('app_workspace_delete', {slug: workspace.slug}) }}" method="POST"
-                      onsubmit="return confirm('{{ 'Êtes-vous sûr de vouloir supprimer cet espace ? Tous les canaux et messages seront perdus.'|trans }}');">
+                      data-confirm="{{ 'Êtes-vous sûr de vouloir supprimer cet espace ? Tous les canaux et messages seront perdus.'|trans }}">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('app') }}">
                     <button type="submit" class="btn-publish" style="background: var(--accent-red);">{{ 'Supprimer l\'espace'|trans }}</button>
                 </form>

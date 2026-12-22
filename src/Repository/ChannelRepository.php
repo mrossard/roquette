@@ -46,10 +46,12 @@ class ChannelRepository extends ServiceEntityRepository
         $groupConditions = $this->buildGroupAccessConditions($qb, $providerGroupIdentifiers, 'c');
 
         $conditions = $qb->expr()->orX(
-            // Direct channel membership (private channels, DMs)
+            // Direct channel membership (joined public channels, private channels, DMs)
             $qb->expr()->isMemberOf(':userId', 'c.members'),
-            // Channels in workspaces the user belongs to
+            // Channels in non-public workspaces the user belongs to
             $workspaceConditions,
+            // Default #general channel in the public workspace
+            $qb->expr()->andX($qb->expr()->eq('w.isPublic', 'true'), $qb->expr()->eq('c.slug', ':generalSlug')),
             // Group-subscribed channels
             $groupConditions,
         );
@@ -57,6 +59,7 @@ class ChannelRepository extends ServiceEntityRepository
         $joinedChannels = $qb
             ->where($conditions)
             ->setParameter('userId', $user->getId())
+            ->setParameter('generalSlug', 'general')
             ->orderBy('c.createdAt', 'ASC')
             ->getQuery()
             ->getResult();
@@ -314,6 +317,7 @@ class ChannelRepository extends ServiceEntityRepository
             ->from(\App\Entity\Workspace::class, 'w2')
             ->join('w2.members', 'wm')
             ->where('wm.id = :userId')
+            ->andWhere('w2.isPublic = false')
             ->getDQL();
 
         $localGroupWorkspaceDql = $this
@@ -324,6 +328,7 @@ class ChannelRepository extends ServiceEntityRepository
             ->join('w3.userGroup', 'ug3')
             ->join('ug3.members', 'ugm3')
             ->where('ugm3.id = :userId')
+            ->andWhere('w3.isPublic = false')
             ->getDQL();
 
         $conditions = $qb->expr()->orX(
@@ -339,6 +344,7 @@ class ChannelRepository extends ServiceEntityRepository
                 ->from(\App\Entity\Workspace::class, 'w4')
                 ->join('w4.userGroup', 'ug4')
                 ->where('ug4.groupIdentifier IN (:providerGroupIdentifiers)')
+                ->andWhere('w4.isPublic = false')
                 ->getDQL();
 
             $conditions->add($qb->expr()->in('w.id', $externalGroupWorkspaceDql));

@@ -41,6 +41,7 @@ class AppExtension extends AbstractExtension
                 'getUserChannelNotificationsMap',
             ]),
             new TwigFunction('get_pending_moderation_count', [AppExtensionRuntime::class, 'getPendingModerationCount']),
+            new TwigFunction('csp_nonce', [AppExtensionRuntime::class, 'getCspNonce']),
         ];
     }
 

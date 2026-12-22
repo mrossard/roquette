@@ -78,6 +78,7 @@ class ChannelControllerTest extends WebTestCase
         $channels = array_merge(
             $channelRepository->findBy(['slug' => 'test-channel-fav']),
             $channelRepository->findBy(['slug' => 'unique-edit-channel-name']),
+            $channelRepository->findBy(['slug' => 'test-public-leave']),
             $channelRepository
                 ->createQueryBuilder('c')
                 ->where('c.slug LIKE :dmPrefix')
@@ -664,5 +665,53 @@ class ChannelControllerTest extends WebTestCase
     {
         $this->client->request('GET', sprintf('/dm/%s', $this->testUser->getUsername()));
         $this->assertResponseRedirects('/');
+    }
+
+    #[Test]
+    public function testLeavePublicChannelRemovesItFromSidebarAndShowsJoinPrompt(): void
+    {
+        $publicWorkspace = $this->entityManager
+            ->getRepository(\App\Entity\Workspace::class)
+            ->findOneBy(['isPublic' => true]);
+        if (!$publicWorkspace) {
+            $publicWorkspace = new \App\Entity\Workspace();
+            $publicWorkspace->setName('Public');
+            $publicWorkspace->setSlug('public');
+            $publicWorkspace->setIsPublic(true);
+            $this->entityManager->persist($publicWorkspace);
+        }
+        $publicWorkspace->addMember($this->testUser);
+
+        $publicChannel = new Channel();
+        $publicChannel->setName('Public Leave Test');
+        $publicChannel->setSlug('test-public-leave');
+        $publicChannel->setCreator($this->testUser);
+        $publicChannel->setWorkspace($publicWorkspace);
+        $publicChannel->addMember($this->testUser);
+        $this->entityManager->persist($publicChannel);
+        $this->entityManager->flush();
+
+        // Confirm it is in findAllForUser before leaving
+        $channelRepo = $this->entityManager->getRepository(Channel::class);
+        $slugsBefore = array_map(static fn(Channel $c) => $c->getSlug(), $channelRepo->findAllForUser($this->testUser));
+        static::assertContains('test-public-leave', $slugsBefore);
+
+        // Leave the public channel
+        $this->client->request('POST', '/channels/test-public-leave/leave');
+        $this->assertResponseRedirects('/');
+
+        // Refresh EM and verify channel is no longer in findAllForUser
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+        $reloadedUser = $this->entityManager->getRepository(User::class)->find($this->testUser->getId());
+        $channelRepo = $this->entityManager->getRepository(Channel::class);
+        $slugsAfter = array_map(static fn(Channel $c) => $c->getSlug(), $channelRepo->findAllForUser($reloadedUser));
+        static::assertNotContains('test-public-leave', $slugsAfter);
+
+        // Visiting the left public channel shows the join prompt instead of chat feed
+        $crawler = $this->client->request('GET', '/channels/test-public-leave');
+        $this->assertResponseIsSuccessful();
+        static::assertCount(0, $crawler->filter('.channel-link[data-channel-slug="test-public-leave"]'));
+        static::assertStringContainsString('Rejoindre le canal', (string) $this->client->getResponse()->getContent());
     }
 }

@@ -1,7 +1,7 @@
 <aside class="card glass-panel subchannels-sidebar-panel" id="subchannels-sidebar-panel">
     <div class="subchannels-sidebar-header">
         <h3>🌿 {{ 'Discussions'|trans }}</h3>
-        <button type="button" class="subchannels-sidebar-close" onclick="toggleSubChannelsSidebar()"
+        <button type="button" class="subchannels-sidebar-close" data-action="toggle-subchannels-sidebar"
                 title="{{ 'Fermer'|trans }}">✕
         </button>
     </div>
@@ -17,7 +17,7 @@
                             <button class="subchannel-settings-btn"
                                     hx-get="{{ path('app_channel_edit_modal', {slug: sub.slug}) }}"
                                     hx-target="#modal-container"
-                                    onclick="event.stopPropagation();"
+                                    data-stop-propagation
                                     title="{{ 'Paramètres'|trans }}">⚙️
                             </button>
                         {% endif %}

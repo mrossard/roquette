@@ -212,7 +212,7 @@
                                        hx-trigger="keyup changed delay:300ms"
                                        hx-target="#admin-autocomplete-suggestions"
                                        hx-swap="outerHTML"
-                                       onkeydown="if(event.key === 'Enter') event.preventDefault();">
+                                       data-prevent-enter>
                                 <div id="admin-autocomplete-suggestions" class="emoji-autocomplete-dropdown"
                                      style="display: none; top: 100%; bottom: auto; left: 0; right: 0; min-width: 100%; max-width: 100%; margin-top: 4px; z-index: 1050;"></div>
                             </div>
@@ -328,7 +328,7 @@
 
         {# Modal Footer #}
         <div class="modal-footer">
-            <button type="button" class="btn-modal-cancel" onclick="document.getElementById('edit-channel-modal').close()">
+            <button type="button" class="btn-modal-cancel" data-close-modal="edit-channel-modal">
                 {{ 'Annuler'|trans }}
             </button>
             <div class="modal-footer-actions">

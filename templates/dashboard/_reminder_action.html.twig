@@ -14,7 +14,7 @@
             <button type="button"
                     class="btn-reply-subtle btn-reminder-toggle"
                     title="{{ 'Me rappeler ce message'|trans }}"
-                    onclick="if (window.toggleReminderDropdown) { window.toggleReminderDropdown(this, event); } else { this.nextElementSibling.classList.toggle('show'); event.stopPropagation(); }">
+                    data-action="toggle-reminder-dropdown">
                 <span class="action-icon" style="font-size: 11px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px;">⏰</span>
                 <span>{{ 'Rappeler'|trans }}</span>
             </button>

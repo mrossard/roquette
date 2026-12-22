@@ -63,7 +63,7 @@ final readonly class HtmlDecorator
                     . $url
                     . '" alt="'
                     . $alt
-                    . '" class="message-inline-image" onclick="openExternalImageLightbox(this.src)"></div>'
+                    . '" class="message-inline-image"></div>'
                 );
             },
             $html,

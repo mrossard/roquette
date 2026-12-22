@@ -139,7 +139,7 @@
             {% set parentAuthor = messageObject.parentMessage.author.displayName|default(messageObject.parentMessage.author.username) %}
             <div class="reply-context-bar">
                 <a href="#feed-item-{{ messageObject.parentMessage.id }}" class="reply-context-link"
-                   onclick="event.preventDefault(); var el=document.getElementById('feed-item-{{ messageObject.parentMessage.id }}'); if(el)el.scrollIntoView({behavior:'smooth',block:'center'});">
+                   data-scroll-to-element="feed-item-{{ messageObject.parentMessage.id }}">
                     ↩ <strong>{{ parentAuthor }}</strong>
                 </a>
                 <span class="reply-context-snippet{% if isParentModerationFlagged %} moderation-hidden-text{% endif %}">{{ parentPreview }}</span>

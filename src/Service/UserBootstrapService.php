@@ -71,7 +71,7 @@ class UserBootstrapService implements ResetInterface
         $assistantDesc = $this->translator->trans('channel.assistant.description', [], 'messages');
 
         [$publicWorkspace, $wsChanged] = $this->ensurePublicWorkspace($user);
-        $generalChanged = $this->ensureGeneralChannel($publicWorkspace, $generalName, $generalDesc);
+        $generalChanged = $this->ensureGeneralChannel($publicWorkspace, $user, $generalName, $generalDesc);
         [$robotUser, $robotChanged] = $this->ensureRobotUser($assistantName);
         $dmChanged = $this->ensureRobotDmChannel($user, $robotUser, $assistantName, $assistantDesc);
 
@@ -105,8 +105,12 @@ class UserBootstrapService implements ResetInterface
         return [$publicWorkspace, $needsFlush];
     }
 
-    private function ensureGeneralChannel(Workspace $publicWorkspace, string $generalName, string $generalDesc): bool
-    {
+    private function ensureGeneralChannel(
+        Workspace $publicWorkspace,
+        User $user,
+        string $generalName,
+        string $generalDesc,
+    ): bool {
         $general = $this->entityManager
             ->getRepository(Channel::class)
             ->findOneBy([
@@ -127,19 +131,25 @@ class UserBootstrapService implements ResetInterface
             $general->setSlug($generalSlug);
             $general->setDescription($generalDesc);
             $general->setWorkspace($publicWorkspace);
+            $general->addMember($user);
             $this->entityManager->persist($general);
 
             return true;
         }
 
+        $needsFlush = false;
         if ($general->getName() !== $generalName && $generalName !== 'channel.general.name') {
             $general->setName($generalName);
             $general->setDescription($generalDesc);
-
-            return true;
+            $needsFlush = true;
         }
 
-        return false;
+        if (!$general->getMembers()->contains($user)) {
+            $general->addMember($user);
+            $needsFlush = true;
+        }
+
+        return $needsFlush;
     }
 
     /**

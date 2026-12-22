@@ -1,3 +1,6 @@
+// Must run first to populate window.AppTranslations & window.trans from JSON script block
+import './modules/i18n.js';
+
 import htmx from 'htmx.org';
 import 'htmx-ext-sse';
 
@@ -24,6 +27,7 @@ import { initFileUploadUi } from './modules/file-upload-ui.js';
 import { initMetricsCharts } from './modules/metrics-charts.js';
 import { initToastNotifications } from './modules/toast.js';
 import { initHtmxActions } from './modules/htmx-actions.js';
+import { initDirectoryPage } from './modules/directory.js';
 
 // Expose htmx globally
 window.htmx = htmx;
@@ -94,6 +98,7 @@ function reinitCommonComponents(container = document) {
     if (window.initFaviconNotificationBadge) window.initFaviconNotificationBadge();
     if (window.initKanbanBoard) window.initKanbanBoard();
     if (window.initMetricsCharts) window.initMetricsCharts();
+    initDirectoryPage();
 }
 
 // ── HTMX Global Event Listeners ──────────────────────────────────────────────

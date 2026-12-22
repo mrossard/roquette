@@ -45,7 +45,7 @@
 
         <div class="input-actions-wrapper">
             <button type="button" class="btn-format-toggle"
-                    onclick="this.closest('.chat-message-form').classList.toggle('show-formatting'); this.classList.toggle('active');"
+                    data-action="toggle-formatting"
                     title="{{ 'Options de formatage'|trans }}" aria-label="{{ 'Options de formatage'|trans }}">
                 {{ ux_icon('heroicons:document-text', {'aria-hidden': 'true'}) }}
             </button>

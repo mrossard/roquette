@@ -1,20 +1,20 @@
 <aside class="card glass-panel files-sidebar-panel" id="files-sidebar-panel" style="display: none;">
     <div class="files-sidebar-header">
         <h3>📂 {{ 'Médiathèque'|trans }}</h3>
-        <button type="button" class="files-sidebar-refresh" onclick="htmx.trigger(document.getElementById('files-sidebar-list-container'), 'load-files')"
+        <button type="button" class="files-sidebar-refresh" data-action="refresh-files-sidebar"
                 title="{{ 'Actualiser'|trans }}">🔄
         </button>
-        <button type="button" class="files-sidebar-close" onclick="toggleFilesSidebar()"
+        <button type="button" class="files-sidebar-close" data-action="toggle-files-sidebar"
                 title="{{ 'Fermer'|trans }}">✕
         </button>
     </div>
     
     <!-- Tabs for filtering file types -->
     <div class="files-sidebar-tabs">
-        <button class="files-sidebar-tab active" data-tab="all" onclick="filterFiles('all')">{{ 'Tous'|trans }}</button>
-        <button class="files-sidebar-tab" data-tab="image" onclick="filterFiles('image')">{{ 'Images'|trans }}</button>
-        <button class="files-sidebar-tab" data-tab="doc" onclick="filterFiles('doc')">{{ 'Docs'|trans }}</button>
-        <button class="files-sidebar-tab" data-tab="media" onclick="filterFiles('media')">{{ 'Médias'|trans }}</button>
+        <button class="files-sidebar-tab active" data-tab="all" data-files-tab="all">{{ 'Tous'|trans }}</button>
+        <button class="files-sidebar-tab" data-tab="image" data-files-tab="image">{{ 'Images'|trans }}</button>
+        <button class="files-sidebar-tab" data-tab="doc" data-files-tab="doc">{{ 'Docs'|trans }}</button>
+        <button class="files-sidebar-tab" data-tab="media" data-files-tab="media">{{ 'Médias'|trans }}</button>
     </div>
 
     <!-- This will load files asynchronously -->

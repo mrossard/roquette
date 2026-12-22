@@ -96,9 +96,17 @@ final class ChannelMembershipController extends AbstractController
         $currentUser = $this->getUser();
 
         $channel = $channelManager->findChannelBySlug($slug);
+        $workspace = $channel->getWorkspace();
+
+        if ($channel->getSlug() === 'general' || $workspace !== null && !$workspace->isPublic()) {
+            $url = $this->generateUrl('app_channel', ['slug' => $channel->getSlug()]);
+
+            return $this->redirectOrHxRedirect($request, $url);
+        }
 
         if ($channel->getMembers()->contains($currentUser)) {
             $channel->removeMember($currentUser);
+            $currentUser->removeFavoriteChannel($channel);
 
             $ucrRepo = $entityManager->getRepository(UserChannelRead::class);
             $ucr = $ucrRepo->findOneBy(['user' => $currentUser, 'channel' => $channel]);

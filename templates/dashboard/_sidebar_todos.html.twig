@@ -10,7 +10,7 @@
                 hx-get="{{ path('app_channel_create_modal', {defaultTodo: 1}) }}"
                 hx-target="#modal-container"
                 hx-trigger="click"
-                onclick="event.preventDefault(); event.stopPropagation();"
+                data-prevent-default data-stop-propagation
                 title="{{ 'Créer un canal todo'|trans }}"
                 aria-label="{{ 'Créer un canal todo'|trans }}">
             +

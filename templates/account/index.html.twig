@@ -98,34 +98,13 @@
                                     {{ user.displayName|default(user.username) }}
                                 </span>
                             </div>
-                            <input type="range" name="hue" min="0" max="360" value="{{ user.hue }}" class="hue-slider" style="width: 100%; cursor: pointer;"
-                                   oninput="
-                                       const avatar = this.previousElementSibling.firstElementChild;
-                                       const name = this.previousElementSibling.lastElementChild;
-                                       avatar.style.setProperty('--user-hue', this.value);
-                                       name.style.setProperty('--user-hue', this.value);
-                                       document.documentElement.style.setProperty('--user-hue-primary', this.value);
-                                   ">
+                            <input type="range" name="hue" min="0" max="360" value="{{ user.hue }}" class="hue-slider" data-hue-slider style="width: 100%; cursor: pointer;">
                         </div>
 
                         <div class="input-group">
                             <label for="statusOverride">{{ 'Statut de présence'|trans }}</label>
                             <select name="statusOverride" id="statusOverride"
-                                    data-prev-value="{{ user.statusOverride|default('auto') }}"
-                                    onchange="
-                                if (this.value === 'busy') {
-                                    const self = this;
-                                    if (window.openBusyStatusModal) {
-                                        window.openBusyStatusModal(function() {
-                                            self.setAttribute('data-prev-value', 'busy');
-                                        }, function() {
-                                            self.value = self.getAttribute('data-prev-value') || 'auto';
-                                        });
-                                    }
-                                } else {
-                                    this.setAttribute('data-prev-value', this.value);
-                                }
-                            ">
+                                    data-prev-value="{{ user.statusOverride|default('auto') }}">
                                 <option value="auto"
                                         {% if user.statusOverride == 'auto' or user.statusOverride is null %}selected{% endif %}>{{ "Automatique (Basé sur l'activité)"|trans }}</option>
                                 <option value="online"

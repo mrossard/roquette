@@ -27,7 +27,7 @@ final class AdminMetricsController extends AbstractController
 
         $metrics = $this->metricsService->getMetrics($workspaceId, $period);
 
-        if ($request->headers->get('HX-Request')) {
+        if ($request->headers->get('HX-Request') && !$request->headers->has('HX-Boosted')) {
             return $this->render('admin/metrics/_content.html.twig', $metrics);
         }
 

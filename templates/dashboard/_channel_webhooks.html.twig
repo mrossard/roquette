@@ -50,10 +50,10 @@
                             {% set webhookUrl = url('app_webhook_incoming', {token: webhook.token}) %}
                             <input type="text" readonly value="{{ webhookUrl }}"
                                    style="background: var(--bg-input-focus); border: 1px solid var(--border-input); border-radius: 0.4rem; color: var(--text-muted); padding: 0.35rem 0.6rem; font-size: 0.75rem; flex: 1; font-family: var(--font-monospace); outline: none;"
-                                   onclick="this.select();">
+                                   data-select-on-click>
 
                             <button type="button" class="btn-copy-webhook"
-                                    onclick="navigator.clipboard.writeText('{{ webhookUrl }}'); const b = this; b.textContent = 'Copié !'; setTimeout(() => b.textContent = '📋', 1500);"
+                                    data-copy-text="{{ webhookUrl }}">
                                     style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); color: var(--text-primary); cursor: pointer; padding: 0.35rem 0.6rem; border-radius: 0.4rem; font-size: 0.8rem; transition: var(--transition-smooth);"
                                     title="{{ 'Copier l\'URL'|trans }}">
                                 📋

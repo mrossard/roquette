@@ -107,6 +107,14 @@ document.addEventListener('keydown', (event) => {
     if (!event.target || !event.target.classList.contains('edit-message-textarea')) return;
     const textarea = event.target;
 
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        if (textarea.form && !textarea.form.classList.contains('htmx-request')) {
+            textarea.form.requestSubmit();
+        }
+        return;
+    }
+
     if (event.key === 'Escape') {
         event.preventDefault();
         const cancelBtn = textarea.form ? textarea.form.querySelector('.btn-cancel') : null;

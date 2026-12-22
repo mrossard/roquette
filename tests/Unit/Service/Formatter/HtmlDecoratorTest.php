@@ -65,7 +65,7 @@ class HtmlDecoratorTest extends TestCase
         $decorated = $decorator->decorate($html);
 
         static::assertStringContainsString('class="message-inline-image"', $decorated);
-        static::assertStringContainsString('onclick="openExternalImageLightbox(this.src)"', $decorated);
+        static::assertStringNotContainsString('onclick=', $decorated);
         static::assertStringContainsString('alt="Photo de vacances"', $decorated);
         static::assertStringNotContainsString('openLightbox', $decorated);
     }
@@ -77,8 +77,8 @@ class HtmlDecoratorTest extends TestCase
         $html = '<p><img src="https://example.com/photo.jpg" alt="test\');alert(1);//"></p>';
         $decorated = $decorator->decorate($html);
 
-        preg_match('/onclick="([^"]*)"/', $decorated, $matches);
-        static::assertSame('openExternalImageLightbox(this.src)', $matches[1] ?? null);
+        static::assertStringContainsString('class="message-inline-image"', $decorated);
+        static::assertStringNotContainsString('onclick=', $decorated);
     }
 
     public function testDecoratesListsAndBlockquotes(): void

@@ -67,7 +67,7 @@
                                            hx-trigger="keyup changed delay:300ms"
                                            hx-target="#member-autocomplete-suggestions"
                                            hx-swap="outerHTML"
-                                           onkeydown="if(event.key === 'Enter') event.preventDefault();">
+                                           data-prevent-enter>
                                     <input type="hidden" name="userId" id="member-user-id" required>
                                     <div id="member-autocomplete-suggestions" class="emoji-autocomplete-dropdown autocomplete-dropdown--hidden"></div>
                                 </div>

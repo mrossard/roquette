@@ -36,9 +36,10 @@ class SecurityHeadersSubscriberTest extends TestCase
         static::assertSame('strict-origin-when-cross-origin', $headers->get('Referrer-Policy'));
 
         $csp = $headers->get('Content-Security-Policy');
-        static::assertStringContainsString("default-src 'self' data:;", $csp);
-        static::assertStringContainsString("script-src 'self' 'unsafe-inline';", $csp);
-        static::assertStringNotContainsString('unsafe-eval', $csp);
+        static::assertStringContainsString("default-src 'self';", $csp);
+        static::assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\/=]+';/", (string) $csp);
+        static::assertStringNotContainsString('unsafe-eval', (string) $csp);
+        static::assertStringNotContainsString("script-src 'self' 'unsafe-inline'", (string) $csp);
         static::assertStringContainsString('http://localhost:3000', $csp);
         static::assertStringContainsString('http://localhost:8080', $csp);
     }

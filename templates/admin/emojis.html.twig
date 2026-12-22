@@ -121,11 +121,10 @@
                                     </div>
                                 </form>
 
-                                <form action="{{ path('app_admin_emojis_delete', app.request.query.all) }}" method="POST" hx-boost="false" style="margin-top: 0.5rem; width: 100%;">
+                                <form action="{{ path('app_admin_emojis_delete', app.request.query.all) }}" method="POST" hx-boost="false" data-confirm="{{ 'Êtes-vous sûr de vouloir supprimer l\'émoji %code% ?'|trans({'%code%': emoji.code}) }}" style="margin-top: 0.5rem; width: 100%;">
                                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('app') }}">
                                     <input type="hidden" name="code" value="{{ emoji.code }}">
-                                    <button type="submit" class="btn-delete-emoji" style="width: 100%;"
-                                            onclick="return confirm('{{ 'Êtes-vous sûr de vouloir supprimer l\'émoji %code% ?'|trans({'%code%': emoji.code}) }}');">
+                                    <button type="submit" class="btn-delete-emoji" style="width: 100%;">
                                         {{ 'Supprimer l\'émoji'|trans }}
                                     </button>
                                 </form>

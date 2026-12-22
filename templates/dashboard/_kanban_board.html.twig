@@ -30,7 +30,7 @@
         <div class="kanban-column kanban-column-add">
             <button type="button" class="btn-kanban-add-column" id="btn-kanban-add-column"
                     title="{{ 'Ajouter une colonne'|trans }}"
-                    onclick="event.preventDefault(); showKanbanAddColumnModal();">
+                    data-action="show-kanban-add-column">
                 + {{ 'Colonne'|trans }}
             </button>
             <div id="kanban-add-column-form" style="display:none; padding: 1rem; width: 100%;">
@@ -44,7 +44,7 @@
                         </div>
                         <div style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
                             <button type="submit" class="btn-primary" style="flex: 1; padding: 0.25rem 0.5rem; font-size: 0.85rem;">{{ 'Ajouter'|trans }}</button>
-                            <button type="button" class="btn-secondary" style="flex: 1; padding: 0.25rem 0.5rem; font-size: 0.85rem;" onclick="hideKanbanAddColumnModal()">{{ 'Annuler'|trans }}</button>
+                            <button type="button" class="btn-secondary" style="flex: 1; padding: 0.25rem 0.5rem; font-size: 0.85rem;" data-action="hide-kanban-add-column">{{ 'Annuler'|trans }}</button>
                         </div>
                     </div>
                 </form>

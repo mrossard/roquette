@@ -664,3 +664,8 @@
     }
 }
 
+
+/* Autocomplete suggestion hover (replaces inline onmouseover/onmouseout) */
+.autocomplete-suggestion-item:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+}

@@ -214,7 +214,7 @@
                                                         <span>🟢</span> {{ 'Approuver'|trans }}
                                                     </button>
                                                 </form>
-                                                <form action="{{ path('app_admin_moderation_delete', {id: msg.id}) }}" method="post" hx-boost="false" onsubmit="return confirm('Voulez-vous vraiment supprimer ce message ?');">
+                                                <form action="{{ path('app_admin_moderation_delete', {id: msg.id}) }}" method="post" hx-boost="false" data-confirm="{{ 'Voulez-vous vraiment supprimer ce message ?'|trans }}">
                                                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('app') }}">
                                                     <button type="submit" class="btn-mod-delete" title="{{ 'Supprimer définitivement le message'|trans }}">
                                                         <span>🔴</span> {{ 'Supprimer'|trans }}

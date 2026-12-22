@@ -239,8 +239,9 @@ final class ChannelController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
-        $isMember = $existingChannel->getWorkspace() !== null
-            ? $this->isGranted('VIEW', $existingChannel->getWorkspace())
+        $workspace = $existingChannel->getWorkspace();
+        $isMember = $workspace !== null && !$workspace->isPublic()
+            ? $this->isGranted('VIEW', $workspace)
             : $existingChannel->getMembers()->contains($currentUser);
 
         return new ResolvedChannelContext($existingChannel, $isMember);

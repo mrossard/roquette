@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Repository\ChannelRepository;
 use App\Repository\MessageRepository;
 use App\Repository\UserChannelReadRepository;
+use App\Service\CspNonceService;
 use App\Service\LinkPreviewService;
 use App\Service\MercurePublisher;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,7 +28,13 @@ class AppExtensionRuntime implements RuntimeExtensionInterface, ResetInterface
         private readonly EntityManagerInterface $entityManager,
         private readonly MercurePublisher $mercurePublisher,
         private readonly ?MessageRepository $messageRepository = null,
+        private readonly ?CspNonceService $cspNonceService = null,
     ) {}
+
+    public function getCspNonce(): string
+    {
+        return $this->cspNonceService?->getNonce() ?? '';
+    }
 
     public function getCachedLinkPreview(string $url): ?array
     {

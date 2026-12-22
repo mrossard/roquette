@@ -53,12 +53,18 @@
                         <p class="card-description" style="margin-top: 0.25rem;">{{ 'Parcourez les canaux ou trouvez des membres de cet espace pour leur écrire en privé.'|trans }}</p>
                     </div>
                     <div>
-                        <input type="text" id="directory-search" placeholder="{{ 'Rechercher un canal...'|trans }}" class="input-sidebar" style="max-width: 250px; background: rgba(0,0,0,0.3) !important;">
+                        <input type="text" id="directory-search"
+                               placeholder="{{ 'Rechercher un canal...'|trans }}"
+                               data-placeholder-channels="{{ 'Rechercher un canal...'|trans }}"
+                               data-placeholder-members="{{ 'Rechercher un membre...'|trans }}"
+                               class="input-sidebar" style="max-width: 250px; background: rgba(0,0,0,0.3) !important;">
                     </div>
 
-                    <div role="tablist" aria-label="{{ 'Sections du répertoire'|trans }}" style="display: flex; gap: 1rem; margin-top: 1rem; width: 100%; border-top: 1px solid var(--border-glass); padding-top: 1rem;">
-                        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-channels" onclick="switchTab('channels')" id="tab-btn-channels" style="background: none; border: none; border-bottom: 2px solid var(--accent-cyan); color: var(--text-primary); font-size: 0.95rem; font-weight: 600; padding: 0.5rem 1rem; cursor: pointer; transition: var(--transition-smooth);">📁 {{ 'Canaux publics'|trans }}</button>
-                        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-members" onclick="switchTab('members')" id="tab-btn-members" style="background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: 0.95rem; font-weight: 600; padding: 0.5rem 1rem; cursor: pointer; transition: var(--transition-smooth);">👥 {{ "Membres de l'espace"|trans }}</button>
+                    <div role="tablist" aria-label="{{ 'Sections du répertoire'|trans }}"
+                         data-panel-url-template="{{ path('app_directory_panel', {type: 'TYPE'}) }}"
+                         style="display: flex; gap: 1rem; margin-top: 1rem; width: 100%; border-top: 1px solid var(--border-glass); padding-top: 1rem;">
+                        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-channels" data-directory-tab="channels" id="tab-btn-channels" style="background: none; border: none; border-bottom: 2px solid var(--accent-cyan); color: var(--text-primary); font-size: 0.95rem; font-weight: 600; padding: 0.5rem 1rem; cursor: pointer; transition: var(--transition-smooth);">📁 {{ 'Canaux publics'|trans }}</button>
+                        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-members" data-directory-tab="members" id="tab-btn-members" style="background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: 0.95rem; font-weight: 600; padding: 0.5rem 1rem; cursor: pointer; transition: var(--transition-smooth);">👥 {{ "Membres de l'espace"|trans }}</button>
                     </div>
                 </div>
             </div>
@@ -81,95 +87,4 @@
 
         {% include 'partials/_footer.html.twig' %}
 </div>
-
-<script>
-    (function() {
-        function initSearch() {
-            const searchInput = document.getElementById('directory-search');
-            if (searchInput) {
-                searchInput.addEventListener('input', (e) => {
-                    const query = e.target.value.toLowerCase().trim();
-                    document.querySelectorAll('.directory-card').forEach(card => {
-                        const name = card.querySelector('h3').textContent.toLowerCase();
-                        const desc = card.querySelector('p') ? card.querySelector('p').textContent.toLowerCase() : '';
-                        if (name.includes(query) || desc.includes(query)) {
-                            card.style.display = 'flex';
-                        } else {
-                            card.style.display = 'none';
-                        }
-                    });
-                    document.querySelectorAll('.member-card').forEach(card => {
-                        const name = card.querySelector('h3').textContent.toLowerCase();
-                        const username = card.querySelector('.member-username') ? card.querySelector('.member-username').textContent.toLowerCase() : '';
-                        if (name.includes(query) || username.includes(query)) {
-                            card.style.display = 'flex';
-                        } else {
-                            card.style.display = 'none';
-                        }
-                    });
-                });
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', initSearch);
-        document.body.addEventListener('htmx:afterSettle', initSearch);
-    })();
-
-    function switchTab(tab) {
-        const channelsBtn = document.getElementById('tab-btn-channels');
-        const membersBtn = document.getElementById('tab-btn-members');
-        const searchInput = document.getElementById('directory-search');
-
-        if (tab === 'channels') {
-            channelsBtn.style.borderBottomColor = 'var(--accent-cyan)';
-            channelsBtn.style.color = 'var(--text-primary)';
-            channelsBtn.setAttribute('aria-selected', 'true');
-            membersBtn.style.borderBottomColor = 'transparent';
-            membersBtn.style.color = 'var(--text-muted)';
-            membersBtn.setAttribute('aria-selected', 'false');
-            if (searchInput) searchInput.placeholder = '{{ "Rechercher un canal..."|trans|e("js") }}';
-        } else {
-            membersBtn.style.borderBottomColor = 'var(--accent-cyan)';
-            membersBtn.style.color = 'var(--text-primary)';
-            membersBtn.setAttribute('aria-selected', 'true');
-            channelsBtn.style.borderBottomColor = 'transparent';
-            channelsBtn.style.color = 'var(--text-muted)';
-            channelsBtn.setAttribute('aria-selected', 'false');
-            if (searchInput) searchInput.placeholder = '{{ "Rechercher un membre..."|trans|e("js") }}';
-        }
-
-        htmx.ajax('GET', '{{ path('app_directory_panel', {type: 'TYPE'}) }}'.replace('TYPE', tab), {
-            target: '#directory-panels',
-            swap: 'innerHTML',
-        });
-
-        if (searchInput) {
-            searchInput.value = '';
-            searchInput.dispatchEvent(new Event('input'));
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const tabList = document.querySelector('[role="tablist"]');
-        if (tabList) {
-            tabList.addEventListener('keydown', (e) => {
-                const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
-                const activeIndex = tabs.indexOf(document.activeElement);
-                if (activeIndex === -1) return;
-
-                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-                    const nextIndex = (activeIndex + 1) % tabs.length;
-                    tabs[nextIndex].focus();
-                    tabs[nextIndex].click();
-                    e.preventDefault();
-                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-                    const prevIndex = (activeIndex - 1 + tabs.length) % tabs.length;
-                    tabs[prevIndex].focus();
-                    tabs[prevIndex].click();
-                    e.preventDefault();
-                }
-            });
-        }
-    });
-</script>
 {% endblock %}

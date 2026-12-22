@@ -53,7 +53,7 @@
     <button class="sidebar-favorite-toggle {% if app.user.isChannelFavorite(channel) %}is-favorite{% endif %}"
             hx-post="{{ path('app_channel_favorite_toggle', {slug: channel.slug}) }}"
             hx-swap="none"
-            onclick="event.stopPropagation(); event.preventDefault();"
+            data-stop-propagation data-prevent-default
             title="{% if app.user.isChannelFavorite(channel) %}{{ 'Retirer des favoris'|trans }}{% else %}{{ 'Ajouter aux favoris'|trans }}{% endif %}">
         ★
     </button>

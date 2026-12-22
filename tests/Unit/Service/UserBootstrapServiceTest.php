@@ -134,6 +134,7 @@ class UserBootstrapServiceTest extends TestCase
         $generalChannel->setName('channel.general.name');
         $generalChannel->setDescription('channel.general.description');
         $generalChannel->setWorkspace($publicWorkspace);
+        $generalChannel->addMember($user);
 
         $robotChannel = new Channel();
         $robotChannel->setName('channel.assistant.name');

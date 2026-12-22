@@ -50,7 +50,7 @@
                                        class="edit-poll-option-input input-sidebar" style="flex: 1;"/>
                                 {% if loop.index > 2 %}
                                     <button type="button"
-                                            onclick="window.removePollOption(this)"
+                                            data-action="remove-poll-option"
                                             style="width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239, 68, 68, 0.2); color: var(--accent-red, #ff5b5b); cursor: pointer; display: flex; align-items: center; justify-content: center;">
                                         ✕
                                     </button>
@@ -76,8 +76,7 @@
                 <div class="message-input-wrapper">
                     <textarea name="content" class="edit-message-textarea" required autofocus
                               aria-label="{{ 'Modifier le message'|trans }}"
-                              style="width: 100%; min-height: 80px; padding: 0.6rem; padding-right: 2.5rem; border-radius: 0.5rem; background: var(--bg-textarea-chat); border: 1px solid var(--border-input); color: var(--text-primary); font-family: inherit; font-size: 0.925rem; resize: vertical; outline: none; transition: var(--transition-smooth);"
-                              onkeydown="if(event.key === 'Enter' && !event.shiftKey && !event.altKey) { event.preventDefault(); this.form.requestSubmit(); } else if(event.key === 'Escape') { this.form.querySelector('.btn-cancel').click(); }">{{ message.content }}</textarea>
+                              style="width: 100%; min-height: 80px; padding: 0.6rem; padding-right: 2.5rem; border-radius: 0.5rem; background: var(--bg-textarea-chat); border: 1px solid var(--border-input); color: var(--text-primary); font-family: inherit; font-size: 0.925rem; resize: vertical; outline: none; transition: var(--transition-smooth);">{{ message.content }}</textarea>
                     <button type="button" class="btn-emoji-toggle" data-emoji-target="textarea" title="Ajouter un émoji" aria-label="Ajouter un émoji">
                         {{ ux_icon('heroicons:face-smile', {'aria-hidden': 'true'}) }}
                     </button>

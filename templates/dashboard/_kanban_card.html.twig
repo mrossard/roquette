@@ -79,7 +79,7 @@
             {% endif %}
 
             <button type="button" class="btn-kanban-card-menu"
-                    onclick="toggleKanbanCardMenu({{ message.id }})"
+                    data-action="toggle-kanban-card-menu" data-message-id="{{ message.id }}"
                     title="{{ 'Actions'|trans }}">•••</button>
         </div>
     </div>
@@ -92,7 +92,7 @@
                   hx-swap="outerHTML transition:false"
                   class="kanban-menu-form">
                 <label>{{ 'Assigner'|trans }}</label>
-                <select name="userId" onchange="this.form.requestSubmit()">
+                <select name="userId" data-auto-submit>
                     <option value="">—</option>
                     {% for member in members %}
                         <option value="{{ member.id }}" {% if assignedTo and assignedTo.id == member.id %}selected{% endif %}>
@@ -108,7 +108,7 @@
                   class="kanban-menu-form">
                 <label>{{ 'Échéance'|trans }}</label>
                 <input type="date" name="dueAt" value="{{ dueAt ? dueAt|date('Y-m-d') : '' }}"
-                       onchange="this.form.requestSubmit()">
+                       data-auto-submit>
             </form>
 
             <form hx-post="{{ path('app_kanban_priority', {id: message.id}) }}"
@@ -116,7 +116,7 @@
                   hx-swap="outerHTML transition:false"
                   class="kanban-menu-form">
                 <label>{{ 'Priorité'|trans }}</label>
-                <select name="priority" onchange="this.form.requestSubmit()">
+                <select name="priority" data-auto-submit>
                     <option value="">—</option>
                     <option value="low" {% if priority == 'low' %}selected{% endif %}>{{ 'Basse'|trans }}</option>
                     <option value="medium" {% if priority == 'medium' %}selected{% endif %}>{{ 'Moyenne'|trans }}</option>
@@ -132,7 +132,7 @@
                 <label>{{ 'Étiquettes'|trans }}</label>
                 <input type="text" name="labels" value="{{ labels|join(', ') }}"
                        placeholder="{{ 'Ex: bug, ui (séparés par des virgules)'|trans }}"
-                       onchange="this.form.requestSubmit()"
+                       data-auto-submit
                        style="font-size: 0.8rem; padding: 0.25rem 0.4rem; border-radius: 0.35rem; border: 1px solid var(--border-color, rgba(0,0,0,0.1)); background: var(--input-bg); color: var(--text-primary);">
             </form>
 

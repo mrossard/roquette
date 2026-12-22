@@ -48,6 +48,7 @@ class AppExtensionTest extends TestCase
         static::assertContains('get_user_mercure_topics', $names);
         static::assertContains('get_user_channel_notifications_map', $names);
         static::assertContains('get_pending_moderation_count', $names);
+        static::assertContains('csp_nonce', $names);
 
         foreach ($functions as $function) {
             $callable = $function->getCallable();

@@ -154,5 +154,26 @@ final class AdminMetricsControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('.metrics-kpi-grid');
         $this->assertSelectorExists('.metrics-charts-grid');
+        $this->assertSelectorNotExists('#metrics-dashboard-container');
+    }
+
+    #[Test]
+    public function adminUserBoostedNavigationRendersFullMetricsLayout(): void
+    {
+        $this->client->loginUser($this->adminUser);
+        $this->client->request(
+            'GET',
+            '/admin/metrics',
+            [],
+            [],
+            [
+                'HTTP_HX-Request' => 'true',
+                'HTTP_HX-Boosted' => 'true',
+            ],
+        );
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('#metrics-dashboard-container');
+        $this->assertSelectorExists('.metrics-kpi-grid');
     }
 }
