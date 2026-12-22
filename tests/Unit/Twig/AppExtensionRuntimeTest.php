@@ -12,11 +12,13 @@ use App\Repository\MessageRepository;
 use App\Repository\UserChannelReadRepository;
 use App\Service\LinkPreviewService;
 use App\Service\MercurePublisher;
+use App\Service\SidebarDataProvider;
 use App\Twig\AppExtensionRuntime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,11 +26,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AppExtensionRuntimeTest extends TestCase
 {
     private AppExtensionRuntime $runtime;
-    private ChannelRepository $channelRepository;
-    private UserChannelReadRepository $ucrRepository;
-    private EntityManagerInterface $entityManager;
-    private LinkPreviewService $linkPreviewService;
-    private MessageRepository $messageRepository;
+    private ChannelRepository&MockObject $channelRepository;
+    private UserChannelReadRepository&MockObject $ucrRepository;
+    private EntityManagerInterface&MockObject $entityManager;
+    private LinkPreviewService&MockObject $linkPreviewService;
+    private MessageRepository&MockObject $messageRepository;
 
     protected function setUp(): void
     {
@@ -114,9 +116,33 @@ class AppExtensionRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function getUserChannelNotificationsMapReturnsExpectedMap(): void
+    public function getUserChannelNotificationsMapFallsBackToLightweightScalarQuery(): void
     {
         $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(5);
+
+        $this->ucrRepository
+            ->expects(self::once())
+            ->method('getNotificationPreferencesMap')
+            ->with($user)
+            ->willReturn([
+                'general' => true,
+                'dm-1-2' => false,
+            ]);
+
+        $map = $this->runtime->getUserChannelNotificationsMap($user);
+        // Second call in same request hits intra-request cache
+        $mapAgain = $this->runtime->getUserChannelNotificationsMap($user);
+
+        static::assertSame(['general' => true, 'dm-1-2' => false], $map);
+        static::assertSame($map, $mapAgain);
+    }
+
+    #[Test]
+    public function getUserChannelNotificationsMapReusesCachedSidebarDataWithoutQueryingDb(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(9);
 
         $channel1 = $this->createMock(Channel::class);
         $channel1->method('getId')->willReturn(1);
@@ -128,30 +154,51 @@ class AppExtensionRuntimeTest extends TestCase
         $channel2->method('getSlug')->willReturn('dm-1-2');
         $channel2->method('isDm')->willReturn(true);
 
-        $this->channelRepository->method('findAllForUser')->willReturn([$channel1, $channel2]);
-        $this->ucrRepository
-            ->method('getUnreadCounts')
+        $sidebarProvider = $this->createMock(SidebarDataProvider::class);
+        $sidebarProvider
+            ->expects(self::once())
+            ->method('getCachedSidebarData')
+            ->with($user)
             ->willReturn([
-                1 => ['notificationsEnabled' => true],
-                2 => ['notificationsEnabled' => false],
+                'channels' => [$channel1, $channel2],
+                'unreadCounts' => [
+                    1 => ['count' => 0, 'hasMention' => false, 'notificationsEnabled' => true],
+                    2 => ['count' => 0, 'hasMention' => false, 'notificationsEnabled' => false],
+                ],
             ]);
 
-        $map = $this->runtime->getUserChannelNotificationsMap($user);
+        $this->ucrRepository->expects(self::never())->method('getNotificationPreferencesMap');
+
+        $translator = $this->createMock(TranslatorInterface::class);
+        $bus = $this->createMock(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $mercurePublisher = new MercurePublisher($bus, 'roquette', $translator);
+
+        $runtimeWithSidebar = new AppExtensionRuntime(
+            $this->linkPreviewService,
+            $this->channelRepository,
+            $this->ucrRepository,
+            $this->entityManager,
+            $mercurePublisher,
+            $this->messageRepository,
+            null,
+            $sidebarProvider,
+        );
 
         static::assertSame(
-            [
-                'general' => true,
-                'dm-1-2' => false,
-            ],
-            $map,
+            ['general' => true, 'dm-1-2' => false],
+            $runtimeWithSidebar->getUserChannelNotificationsMap($user),
         );
     }
 
     #[Test]
-    public function getPendingModerationCountDelegatesToRepository(): void
+    public function getPendingModerationCountMemoizesAndResets(): void
     {
-        $this->messageRepository->method('countPendingModeration')->willReturn(5);
+        $this->messageRepository->expects(self::exactly(2))->method('countPendingModeration')->willReturn(5);
 
+        static::assertSame(5, $this->runtime->getPendingModerationCount());
+        static::assertSame(5, $this->runtime->getPendingModerationCount());
+
+        $this->runtime->reset();
         static::assertSame(5, $this->runtime->getPendingModerationCount());
     }
 

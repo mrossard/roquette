@@ -66,7 +66,7 @@ class Channel
     /**
      * @var Collection<int, User>
      */
-    #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'privateChannels')]
+    #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'privateChannels', fetch: 'EXTRA_LAZY')]
     #[ORM\JoinTable(name: 'channel_user')]
     private Collection $members;
 

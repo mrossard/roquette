@@ -152,4 +152,63 @@ class SidebarDataProviderTest extends TestCase
 
         $this->assertSame([1 => 5], $result);
     }
+
+    #[Test]
+    public function getSidebarDataMemoizesWithinRequestAndResetsBetweenRequests(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(7);
+
+        $ws = $this->createMock(Workspace::class);
+        $ws->method('getId')->willReturn(1);
+
+        $channel = $this->createMock(Channel::class);
+        $channel->method('getId')->willReturn(10);
+        $channel->method('getWorkspace')->willReturn($ws);
+
+        $this->channelRepository
+            ->expects($this->exactly(2))
+            ->method('findAllForUser')
+            ->with($user)
+            ->willReturn([$channel]);
+        $this->workspaceRepository->method('findAllForUser')->willReturn([$ws]);
+        $this->invitationRepository->method('findPendingForUser')->willReturn([]);
+        $this->subChannelManager->method('buildSubChannelsByParent')->willReturn([]);
+        $this->messageRepository->method('findLastMessagesForChannels')->willReturn([]);
+
+        $ucrRepo = $this->createMock(UserChannelReadRepository::class);
+        $ucrRepo
+            ->method('getUnreadCounts')
+            ->willReturn([
+                10 => ['count' => 4, 'hasMention' => true, 'notificationsEnabled' => true],
+            ]);
+        $this->entityManager
+            ->expects($this->exactly(2))
+            ->method('getRepository')
+            ->with(UserChannelRead::class)
+            ->willReturn($ucrRepo);
+
+        // First call computes & caches
+        $first = $this->provider->getSidebarData($user);
+        static::assertSame([1 => 4], $first['workspaceUnreadCounts']);
+        static::assertNotNull($this->provider->getCachedSidebarData($user));
+
+        // Second call hits intra-request cache (no extra DB call)
+        $second = $this->provider->getSidebarData($user);
+        static::assertSame($first, $second);
+
+        // Marking channel read updates cached counts in memory without querying DB
+        $this->provider->markChannelReadInCache($user, $channel);
+        $afterRead = $this->provider->getSidebarData($user);
+        /** @var array<int, array{count: int, hasMention: bool, notificationsEnabled: bool}> $afterUnread */
+        $afterUnread = $afterRead['unreadCounts'];
+        static::assertSame(0, $afterUnread[10]['count']);
+        static::assertFalse($afterUnread[10]['hasMention']);
+        static::assertSame([1 => 0], $afterRead['workspaceUnreadCounts']);
+
+        // Worker mode reset clears cache so next request reloads from DB
+        $this->provider->reset();
+        static::assertNull($this->provider->getCachedSidebarData($user));
+        $this->provider->getSidebarData($user);
+    }
 }

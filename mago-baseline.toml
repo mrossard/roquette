@@ -1420,7 +1420,7 @@ count = 1
 file = "src/Repository/ChannelRepository.php"
 code = "invalid-iterator"
 message = "The expression provided to `foreach` is not iterable. It resolved to type `mixed`, which is not iterable."
-count = 4
+count = 3
 
 [[issues]]
 file = "src/Repository/ChannelRepository.php"
@@ -1438,19 +1438,19 @@ count = 1
 file = "src/Repository/ChannelRepository.php"
 code = "mixed-array-index"
 message = "Invalid index type `mixed` used in array assignment on `array<array-key, mixed>`."
-count = 4
+count = 3
 
 [[issues]]
 file = "src/Repository/ChannelRepository.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 9
+count = 7
 
 [[issues]]
 file = "src/Repository/ChannelRepository.php"
 code = "mixed-method-access"
 message = "Attempting to call method `getId()` on a non-object type (`mixed`)."
-count = 4
+count = 3
 
 [[issues]]
 file = "src/Repository/ChannelRepository.php"
@@ -1726,7 +1726,7 @@ count = 1
 file = "src/Repository/UserChannelReadRepository.php"
 code = "invalid-iterator"
 message = "The expression provided to `foreach` is not iterable. It resolved to type `mixed`, which is not iterable."
-count = 3
+count = 2
 
 [[issues]]
 file = "src/Repository/UserChannelReadRepository.php"
@@ -1744,7 +1744,7 @@ count = 1
 file = "src/Repository/UserChannelReadRepository.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
-count = 6
+count = 5
 
 [[issues]]
 file = "src/Repository/UserChannelReadRepository.php"
@@ -1756,7 +1756,7 @@ count = 1
 file = "src/Repository/UserChannelReadRepository.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 7
+count = 5
 
 [[issues]]
 file = "src/Repository/UserChannelReadRepository.php"
@@ -3296,14 +3296,14 @@ count = 1
 
 [[issues]]
 file = "src/Service/SidebarDataProvider.php"
-code = "invalid-return-statement"
-message = '''Invalid return type for function `App\Service\SidebarDataProvider::computeWorkspaceUnreadCounts`: expected `array<int, int>`, but found `array<int|string(''), int>`.'''
+code = "docblock-type-mismatch"
+message = "Docblock type mismatch for variable `$unreadCounts`."
 count = 1
 
 [[issues]]
 file = "src/Service/SidebarDataProvider.php"
-code = "less-specific-nested-argument-type"
-message = 'Argument type mismatch for argument #1 of `App\Repository\MessageRepository::findLastMessagesForChannels`: expected `array<array-key, int>`, but provided type `array<array-key, mixed>|list<mixed>` is less specific.'
+code = "invalid-return-statement"
+message = '''Invalid return type for function `App\Service\SidebarDataProvider::computeWorkspaceUnreadCounts`: expected `array<int, int>`, but found `array<int|string(''), int>`.'''
 count = 1
 
 [[issues]]
@@ -3326,26 +3326,14 @@ count = 1
 
 [[issues]]
 file = "src/Service/SidebarDataProvider.php"
-code = "mixed-argument"
-message = '''Invalid argument type for argument #2 of `App\Service\SidebarDataProvider::computeWorkspaceUnreadCounts`: expected `array<int, array{'count': int, 'hasMention': bool, 'notificationsEnabled'?: bool}>`, but found `mixed`.'''
+code = "mixed-property-type-coercion"
+message = '''A value with a less specific type `non-empty-array<int, array{'channels': list<mixed>, 'lastMessages': array<int, App\Entity\Message>, 'pendingInvitations': list<App\Entity\Invitation>, 'subChannelsByParent': array<int, list<App\Entity\Channel>>, 'unreadCounts': array<int, array{'count': int, 'hasMention': bool, 'notificationsEnabled': bool}>, 'workspaceUnreadCounts': array<int, int>, 'workspaces': list<App\Entity\Workspace>}>` is being assigned to property `$cacheByUserId` (array<int, array{'channels': list<App\Entity\Channel>, 'lastMessages': array<int, App\Entity\Message>, 'pendingInvitations': list<App\Entity\Invitation>, 'subChannelsByParent': array<int, list<App\Entity\Channel>>, 'unreadCounts': array<int, array{'count': int, 'hasMention': bool, 'notificationsEnabled': bool}>, 'workspaceUnreadCounts': array<int, int>, 'workspaces': list<App\Entity\Workspace>}>).'''
 count = 1
 
 [[issues]]
 file = "src/Service/SidebarDataProvider.php"
-code = "mixed-assignment"
-message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 1
-
-[[issues]]
-file = "src/Service/SidebarDataProvider.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getId()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "src/Service/SidebarDataProvider.php"
-code = "non-documented-method"
-message = 'Ambiguous method call to `getUnreadCounts` on class `Doctrine\ORM\EntityRepository`.'
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `App\Repository\MessageRepository::findLastMessagesForChannels`: expected `array<array-key, int>`, but possibly received `array<array-key, int|null>|list<int|null>`.'
 count = 1
 
 [[issues]]
@@ -3365,6 +3353,18 @@ file = "src/Service/SidebarDataProvider.php"
 code = "possibly-null-array-index"
 message = "Possibly using `null` as an array index to access element."
 count = 2
+
+[[issues]]
+file = "src/Service/SidebarDataProvider.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$lastMessages`."
+count = 1
+
+[[issues]]
+file = "src/Service/SidebarDataProvider.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$subChannelsByParent`."
+count = 1
 
 [[issues]]
 file = "src/Service/SlashCommand/HelpSlashCommand.php"
@@ -3524,26 +3524,8 @@ count = 1
 
 [[issues]]
 file = "src/Twig/AppExtensionRuntime.php"
-code = "invalid-array-access"
-message = "Cannot perform array access on value of type `negative-int`."
-count = 1
-
-[[issues]]
-file = "src/Twig/AppExtensionRuntime.php"
-code = "invalid-array-access"
-message = "Cannot perform array access on value of type `positive-int`."
-count = 1
-
-[[issues]]
-file = "src/Twig/AppExtensionRuntime.php"
 code = "invalid-iterator"
 message = "The expression provided to `foreach` is not iterable. It resolved to type `mixed`, which is not iterable."
-count = 1
-
-[[issues]]
-file = "src/Twig/AppExtensionRuntime.php"
-code = "mixed-array-index"
-message = "Invalid index type `mixed` used in array assignment on `array<array-key, mixed>`."
 count = 1
 
 [[issues]]
@@ -3556,13 +3538,13 @@ count = 1
 file = "src/Twig/AppExtensionRuntime.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 5
+count = 2
 
 [[issues]]
 file = "src/Twig/AppExtensionRuntime.php"
 code = "mixed-method-access"
 message = "Attempting to call method `getId()` on a non-object type (`mixed`)."
-count = 2
+count = 1
 
 [[issues]]
 file = "src/Twig/AppExtensionRuntime.php"
@@ -3574,18 +3556,6 @@ count = 1
 file = "src/Twig/AppExtensionRuntime.php"
 code = "mixed-method-access"
 message = "Attempting to call method `getParentMessage()` on a non-object type (`nonnull`)."
-count = 1
-
-[[issues]]
-file = "src/Twig/AppExtensionRuntime.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getSlug()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "src/Twig/AppExtensionRuntime.php"
-code = "mixed-method-access"
-message = "Attempting to call method `isDm()` on a non-object type (`mixed`)."
 count = 1
 
 [[issues]]
@@ -4270,7 +4240,13 @@ count = 1
 file = "tests/Functional/Controller/ChannelControllerTest.php"
 code = "ambiguous-object-method-access"
 message = "Cannot statically verify method call on a generic `object` type."
-count = 2
+count = 9
+
+[[issues]]
+file = "tests/Functional/Controller/ChannelControllerTest.php"
+code = "invalid-method-access"
+message = 'Attempting to call method `getCollector()` on type `Symfony\Component\HttpKernel\Profiler\Profile|false`, which can be `false`.'
+count = 1
 
 [[issues]]
 file = "tests/Functional/Controller/ChannelControllerTest.php"
@@ -4293,24 +4269,6 @@ count = 1
 [[issues]]
 file = "tests/Functional/Controller/ChannelControllerTest.php"
 code = "mixed-argument"
-message = 'Invalid argument type for argument #2 of `PHPUnit\Framework\Assert::assertCount`: expected `Countable|iterable<mixed, mixed>`, but found `mixed`.'
-count = 3
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-argument"
-message = 'Invalid argument type for argument #2 of `PHPUnit\Framework\Assert::assertStringContainsString`: expected `string`, but found `mixed`.'
-count = 4
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-argument"
-message = 'Invalid argument type for argument #2 of `PHPUnit\Framework\Assert::assertStringContainsString`: expected `string`, but found `nonnull`.'
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-argument"
 message = '''Invalid argument type for argument #2 of `array_map`: expected `array<('K.array_map() extends array-key), App\Entity\Channel>`, but found `mixed`.'''
 count = 2
 
@@ -4324,115 +4282,7 @@ count = 1
 file = "tests/Functional/Controller/ChannelControllerTest.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 23
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `attr()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `disableReboot()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `filter()` on a non-object type (`mixed`)."
 count = 3
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `followRedirect()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `get()` on a non-object type (`mixed`)."
-count = 9
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getContainer()` on a non-object type (`mixed`)."
-count = 8
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getContent()` on a non-object type (`mixed`)."
-count = 6
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getCrawler()` on a non-object type (`nonnull`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getInternalResponse()` on a non-object type (`nonnull`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getManager()` on a non-object type (`mixed`)."
-count = 2
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getResponse()` on a non-object type (`mixed`)."
-count = 5
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `getResponse()` on a non-object type (`nonnull`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `hashPassword()` on a non-object type (`mixed`)."
-count = 5
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `loginUser()` on a non-object type (`mixed`)."
-count = 4
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `request()` on a non-object type (`mixed`)."
-count = 25
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `request()` on a non-object type (`nonnull`)."
-count = 2
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `set()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "tests/Functional/Controller/ChannelControllerTest.php"
-code = "mixed-property-access"
-message = "Attempting to access property `$headers` on a non-object type (`mixed`)."
-count = 1
 
 [[issues]]
 file = "tests/Functional/Controller/ChannelControllerTest.php"
@@ -4454,6 +4304,12 @@ count = 10
 
 [[issues]]
 file = "tests/Functional/Controller/ChannelControllerTest.php"
+code = "possibly-false-argument"
+message = 'Argument #2 of method `PHPUnit\Framework\Assert::assertStringContainsString` is possibly `false`, but parameter type `string` does not accept it.'
+count = 4
+
+[[issues]]
+file = "tests/Functional/Controller/ChannelControllerTest.php"
 code = "possibly-null-argument"
 message = 'Argument #1 of method `App\Entity\User::isChannelFavorite` is possibly `null`, but parameter type `App\Entity\Channel` does not accept it.'
 count = 3
@@ -4468,6 +4324,12 @@ count = 2
 file = "tests/Functional/Controller/ChannelControllerTest.php"
 code = "possibly-null-operand"
 message = "Possibly null left operand used in string concatenation (type `null|string`)."
+count = 1
+
+[[issues]]
+file = "tests/Functional/Controller/ChannelControllerTest.php"
+code = "redundant-cast"
+message = "Redundant cast to `(string)`: the expression already has this type."
 count = 1
 
 [[issues]]
@@ -8459,60 +8321,6 @@ file = "tests/Unit/Service/WorkspaceManagerTest.php"
 code = "non-existent-method"
 message = 'Method `expects` does not exist on type `Doctrine\ORM\EntityManagerInterface`.'
 count = 3
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `method()` on a non-object type (`mixed`)."
-count = 2
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `willReturn()` on a non-object type (`mixed`)."
-count = 8
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "mixed-method-access"
-message = "Attempting to call method `with()` on a non-object type (`mixed`)."
-count = 1
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "non-documented-method"
-message = 'Ambiguous method call to `expects` on class `App\Repository\ChannelRepository`.'
-count = 1
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "non-documented-method"
-message = 'Ambiguous method call to `method` on class `App\Repository\ChannelRepository`.'
-count = 2
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "non-documented-method"
-message = 'Ambiguous method call to `method` on class `App\Repository\MessageRepository`.'
-count = 1
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "non-documented-method"
-message = 'Ambiguous method call to `method` on class `App\Repository\UserChannelReadRepository`.'
-count = 1
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "non-existent-method"
-message = 'Method `expects` does not exist on type `App\Service\LinkPreviewService`.'
-count = 1
-
-[[issues]]
-file = "tests/Unit/Twig/AppExtensionRuntimeTest.php"
-code = "non-existent-method"
-message = 'Method `method` does not exist on type `Doctrine\ORM\EntityManagerInterface`.'
-count = 2
 
 [[issues]]
 file = "tests/Unit/Twig/AppExtensionTest.php"

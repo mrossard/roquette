@@ -70,20 +70,43 @@ class ReadTrackingService
     /**
      * Marks a channel as read by updating the UserChannelRead record with the latest message.
      */
-    public function markChannelAsRead(User $user, Channel $channel): void
-    {
-        $ucrRepo = $this->entityManager->getRepository(UserChannelRead::class);
-        $activeRead = $ucrRepo->findOneBy(['user' => $user, 'channel' => $channel]);
+    public function markChannelAsRead(
+        User $user,
+        Channel $channel,
+        ?UserChannelRead $existingRead = null,
+        ?Message $latestMessage = null,
+        bool $hasExistingRead = false,
+    ): void {
+        $activeRead = $hasExistingRead
+            ? $existingRead
+            : $this->entityManager
+                ->getRepository(UserChannelRead::class)
+                ->findOneBy([
+                    'user' => $user,
+                    'channel' => $channel,
+                ]);
 
-        $latestMessage = $this->entityManager->getRepository(Message::class)->findOneBy(['channel' => $channel], [
-            'id' => 'DESC',
-        ]);
+        if ($latestMessage === null) {
+            $latestMessage = $this->entityManager->getRepository(Message::class)->findOneBy(['channel' => $channel], [
+                'id' => 'DESC',
+            ]);
+        }
 
         if ($activeRead === null) {
             $activeRead = new UserChannelRead();
             $activeRead->setUser($user);
             $activeRead->setChannel($channel);
             $this->entityManager->persist($activeRead);
+            $activeRead->setLastReadMessage($latestMessage);
+            $this->entityManager->flush();
+
+            return;
+        }
+
+        $currentLastId = $activeRead->getLastReadMessage()?->getId();
+        $latestId = $latestMessage?->getId();
+        if ($currentLastId !== null && $latestId !== null && $currentLastId === $latestId) {
+            return;
         }
 
         $activeRead->setLastReadMessage($latestMessage);

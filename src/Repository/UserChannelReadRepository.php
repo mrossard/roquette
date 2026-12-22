@@ -68,6 +68,32 @@ class UserChannelReadRepository extends ServiceEntityRepository
     }
 
     /**
+     * Lightweight scalar lookup of per-channel notification preferences (slug => bool)
+     * for pages that do not load the full sidebar (e.g. /admin/*, /account).
+     *
+     * @return array<string, bool>
+     */
+    public function getNotificationPreferencesMap(User $user): array
+    {
+        /** @var list<array{slug: string, isDm: bool, notificationsEnabled: ?bool}> $rows */
+        $rows = $this
+            ->createQueryBuilder('ucr')
+            ->select('c.slug AS slug, c.isDm AS isDm, ucr.notificationsEnabled AS notificationsEnabled')
+            ->join('ucr.channel', 'c')
+            ->where('ucr.user = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getArrayResult();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row['slug']] = $row['notificationsEnabled'] ?? $row['isDm'];
+        }
+
+        return $map;
+    }
+
+    /**
      * Batch-load UserChannelRead for all members of a channel in one query.
      *
      * @param Collection<int, User>|User[] $members
@@ -115,6 +141,7 @@ class UserChannelReadRepository extends ServiceEntityRepository
             ->groupBy('c.workspace')
             ->setParameter('user', $user);
 
+        /** @var list<array{workspaceId: ?int, unreadCount: int|string}> $results */
         $results = $qb->getQuery()->getResult();
 
         $counts = [];
@@ -123,7 +150,7 @@ class UserChannelReadRepository extends ServiceEntityRepository
                 continue;
             }
 
-            $counts[(int) $row['workspaceId']] = (int) $row['unreadCount'];
+            $counts[$row['workspaceId']] = (int) $row['unreadCount'];
         }
 
         return $counts;

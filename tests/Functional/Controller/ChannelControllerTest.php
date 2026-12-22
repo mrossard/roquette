@@ -11,13 +11,14 @@ use App\Enum\AuditAction;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 #[AllowMockObjectsWithoutExpectations]
 class ChannelControllerTest extends WebTestCase
 {
     private EntityManagerInterface $entityManager;
-    private $client;
+    private KernelBrowser $client;
     private User $testUser;
     private Channel $channel;
 
@@ -713,5 +714,48 @@ class ChannelControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         static::assertCount(0, $crawler->filter('.channel-link[data-channel-slug="test-public-leave"]'));
         static::assertStringContainsString('Rejoindre le canal', (string) $this->client->getResponse()->getContent());
+    }
+
+    #[Test]
+    public function testChannelPageSqlQueryBudgetAndNoDuplicateQueries(): void
+    {
+        // Warmup request so one-time UserBootstrapService + UserChannelRead creation run first
+        $this->client->request('GET', sprintf('/channels/%s', $this->channel->getSlug()));
+        $this->assertResponseIsSuccessful();
+
+        // Measured steady-state request with Symfony profiler enabled
+        $this->client->enableProfiler();
+        $this->client->request('GET', sprintf('/channels/%s', $this->channel->getSlug()));
+        $this->assertResponseIsSuccessful();
+
+        $profile = $this->client->getProfile();
+        static::assertNotNull($profile);
+
+        /** @var \Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector $dbCollector */
+        $dbCollector = $profile->getCollector('db');
+        $queryCount = $dbCollector->getQueryCount();
+
+        static::assertLessThanOrEqual(
+            20,
+            $queryCount,
+            sprintf('Expected <= 20 SQL queries on steady-state channel load, got %d.', $queryCount),
+        );
+
+        $queriesBySql = [];
+        /** @var array<string, list<array{sql?: string}>> $allQueries */
+        $allQueries = $dbCollector->getQueries();
+        foreach ($allQueries as $connectionQueries) {
+            foreach ($connectionQueries as $query) {
+                $sql = (string) ($query['sql'] ?? '');
+                $queriesBySql[$sql] = ($queriesBySql[$sql] ?? 0) + 1;
+            }
+        }
+
+        $duplicates = array_filter($queriesBySql, static fn(int $count): bool => $count > 1);
+        static::assertSame(
+            [],
+            $duplicates,
+            sprintf('Duplicate SQL queries detected on GET /channels/{slug}: %s', json_encode($duplicates)),
+        );
     }
 }

@@ -82,6 +82,7 @@ final class ChannelController extends AbstractController
                 $entityManager,
                 $messageRepository,
             );
+            $this->sidebarDataProvider->markChannelReadInCache($currentUser, $activeChannel);
         }
 
         $viewContext = $this->dashboardViewBuilder->buildChannelViewContext(
@@ -277,7 +278,14 @@ final class ChannelController extends AbstractController
             }
         }
 
-        $this->readTrackingService->markChannelAsRead($currentUser, $channel);
+        $latestMessage = $jumpTo <= 0 && $messages !== [] ? $messages[array_key_last($messages)] : null;
+        $this->readTrackingService->markChannelAsRead(
+            $currentUser,
+            $channel,
+            $activeRead,
+            $latestMessage,
+            hasExistingRead: true,
+        );
 
         return [$messages, $firstUnreadMessageId];
     }

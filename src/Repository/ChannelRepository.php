@@ -35,8 +35,6 @@ class ChannelRepository extends ServiceEntityRepository
             ->addSelect('w')
             ->leftJoin('w.userGroup', 'ug')
             ->addSelect('ug')
-            ->leftJoin('c.members', 'm')
-            ->addSelect('m')
             ->leftJoin('c.parentMessage', 'pm')
             ->addSelect('pm')
             ->leftJoin('pm.channel', 'pmc')
@@ -56,6 +54,7 @@ class ChannelRepository extends ServiceEntityRepository
             $groupConditions,
         );
 
+        /** @var list<Channel> $joinedChannels */
         $joinedChannels = $qb
             ->where($conditions)
             ->setParameter('userId', $user->getId())
@@ -64,12 +63,33 @@ class ChannelRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        // Deduplicate channels (since joining c.members produces multiple rows per channel)
+        // Deduplicate channels and batch-load members ONLY for DM channels
+        // (avoids hydrating hundreds/thousands of members for large public channels like #general)
+        /** @var array<int, Channel> $uniqueChannels */
         $uniqueChannels = [];
+        /** @var array<int, int> $dmIds */
+        $dmIds = [];
         foreach ($joinedChannels as $channel) {
-            $uniqueChannels[$channel->getId()] = $channel;
+            $id = $channel->getId();
+            if ($id !== null) {
+                $uniqueChannels[$id] = $channel;
+                if ($channel->isDm()) {
+                    $dmIds[$id] = $id;
+                }
+            }
         }
         $joinedChannels = array_values($uniqueChannels);
+
+        if ($dmIds !== []) {
+            $this
+                ->createQueryBuilder('c')
+                ->select('c', 'm')
+                ->leftJoin('c.members', 'm')
+                ->where('c.id IN (:dmIds)')
+                ->setParameter('dmIds', array_values($dmIds))
+                ->getQuery()
+                ->getResult();
+        }
 
         // Apply custom channel ordering if it exists
         $order = $user->getChannelOrder();
