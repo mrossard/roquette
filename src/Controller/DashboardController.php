@@ -8,7 +8,6 @@ use App\Repository\ChannelRepository;
 use App\Repository\UserRepository;
 use App\Repository\WorkspaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -98,26 +97,15 @@ final class DashboardController extends AbstractController
     #[Route('/channels/directory/panel/{type}', name: 'app_directory_panel')]
     public function directoryPanel(
         string $type,
-        Request $request,
         ChannelRepository $channelRepository,
         UserRepository $userRepository,
     ): Response {
         $currentUser = $this->getUser();
         $currentWorkspace = $this->workspaceContext->getCurrentWorkspaceOrPublic();
 
-        $etag = md5(sprintf(
-            'directory-%s-%s-%s',
-            $type,
-            $currentWorkspace?->getId() ?? 'none',
-            $currentUser?->getUserIdentifier() ?? 'guest',
-        ));
         $response = new Response();
-        $response->setEtag($etag);
-        $response->setPublic();
-
-        if ($response->isNotModified($request)) {
-            return $response;
-        }
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
 
         if ($type === 'members') {
             $allUsers = $currentWorkspace

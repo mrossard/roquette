@@ -180,4 +180,30 @@ class UserBootstrapServiceTest extends TestCase
 
         $service->bootstrap($user);
     }
+
+    #[Test]
+    public function resetClearsBootstrappedUsersCache(): void
+    {
+        $user = new User();
+        $user->setUsername('jane');
+        $ref = new \ReflectionProperty(User::class, 'id');
+        $ref->setValue($user, 30);
+
+        $this->session->set('bootstrapped_30', true);
+
+        $service = new UserBootstrapService(
+            $this->entityManager,
+            $this->passwordHasher,
+            $this->requestStack,
+            $this->translator,
+            $this->slugGenerator,
+            $this->createStub(RobotUserProvider::class),
+        );
+
+        $service->bootstrap($user);
+        $service->reset();
+
+        $prop = new \ReflectionProperty(UserBootstrapService::class, 'bootstrappedUsers');
+        static::assertSame([], $prop->getValue($service));
+    }
 }

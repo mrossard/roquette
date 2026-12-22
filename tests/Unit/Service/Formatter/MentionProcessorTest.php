@@ -56,4 +56,30 @@ class MentionProcessorTest extends TestCase
             $processed,
         );
     }
+
+    public function testResetClearsInternalCaches(): void
+    {
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn(null);
+
+        $alice = new User();
+        $alice->setUsername('alice');
+        $alice->setDisplayName('Alice');
+
+        $userRepo = $this->createMock(UserRepository::class);
+        $userRepo
+            ->expects($this->exactly(2))
+            ->method('findBy')
+            ->with(['username' => ['alice']])
+            ->willReturn([$alice]);
+
+        $channelRepo = $this->createStub(ChannelRepository::class);
+
+        $processor = new MentionProcessor($security, $userRepo, $channelRepo);
+
+        $processor->process('<p>Hi @alice</p>');
+        $processor->process('<p>Again @alice</p>');
+        $processor->reset();
+        $processor->process('<p>After reset @alice</p>');
+    }
 }

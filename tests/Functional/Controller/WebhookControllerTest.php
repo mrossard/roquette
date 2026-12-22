@@ -76,6 +76,9 @@ class WebhookControllerTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $userRepository = $this->entityManager->getRepository(User::class);
         $channelRepository = $this->entityManager->getRepository(Channel::class);
         $webhookRepository = $this->entityManager->getRepository(Webhook::class);

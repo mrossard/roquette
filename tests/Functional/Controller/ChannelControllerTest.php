@@ -64,6 +64,9 @@ class ChannelControllerTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $userRepository = $this->entityManager->getRepository(User::class);
         $users = array_merge(
             $userRepository->findBy(['username' => 'test_channel_user']),

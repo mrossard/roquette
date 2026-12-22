@@ -62,6 +62,9 @@ class AdminGroupControllerTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $logRepo = $this->entityManager->getRepository(AuditLog::class);
         foreach ($logRepo->findAll() as $log) {
             $this->entityManager->remove($log);

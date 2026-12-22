@@ -47,6 +47,9 @@ class EmailVerificationControllerTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $userRepository = $this->entityManager->getRepository(User::class);
         $user = $userRepository->findOneBy(['username' => 'test_email_user']);
         if ($user) {

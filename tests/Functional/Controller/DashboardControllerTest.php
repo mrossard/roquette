@@ -101,7 +101,7 @@ class DashboardControllerTest extends WebTestCase
         return $channel;
     }
 
-    private function createPrivateChannel(string $slug, string $name): Channel
+    private function createPrivateChannel(string $slug, string $name): void
     {
         $channel = new Channel();
         $channel->setName($name);
@@ -119,8 +119,6 @@ class DashboardControllerTest extends WebTestCase
 
         $this->entityManager->persist($channel);
         $this->entityManager->flush();
-
-        return $channel;
     }
 
     // -------------------------------------------------------------------------

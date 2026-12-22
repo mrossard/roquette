@@ -58,6 +58,9 @@ class GroupChannelSubscriptionTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $subRepo = $this->entityManager->getRepository(GroupSubscription::class);
         foreach ($subRepo->findAll() as $sub) {
             $this->entityManager->remove($sub);

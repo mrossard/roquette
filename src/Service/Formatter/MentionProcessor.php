@@ -9,8 +9,9 @@ use App\Entity\User;
 use App\Repository\ChannelRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class MentionProcessor
+final class MentionProcessor implements ResetInterface
 {
     /** @var array<string, User|null> */
     private array $userCache = [];
@@ -23,6 +24,12 @@ final class MentionProcessor
         private readonly UserRepository $userRepository,
         private readonly ChannelRepository $channelRepository,
     ) {}
+
+    public function reset(): void
+    {
+        $this->userCache = [];
+        $this->channelSlugCache = [];
+    }
 
     public function process(string $html): string
     {

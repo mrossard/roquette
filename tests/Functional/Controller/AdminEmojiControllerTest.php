@@ -55,7 +55,7 @@ class AdminEmojiControllerTest extends WebTestCase
         $this->entityManager->flush();
     }
 
-    private function loginAdmin(): User
+    private function loginAdmin(): void
     {
         $user = new User();
         $user->setUsername('test_admin_emoji_user');
@@ -69,7 +69,6 @@ class AdminEmojiControllerTest extends WebTestCase
         $this->entityManager->flush();
 
         $this->client->loginUser($user);
-        return $user;
     }
 
     #[Test]

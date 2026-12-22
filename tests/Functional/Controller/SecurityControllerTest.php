@@ -36,6 +36,9 @@ class SecurityControllerTest extends WebTestCase
 
     private function cleanupUsers(): void
     {
+        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $userRepository = $this->entityManager->getRepository(User::class);
         $testUsers = $userRepository->findBy(['username' => [
             'test_user_functional',

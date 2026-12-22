@@ -166,4 +166,29 @@ class AppExtensionRuntimeTest extends TestCase
 
         static::assertSame(['title' => 'Example'], $this->runtime->getCachedLinkPreview('https://example.com'));
     }
+
+    #[Test]
+    public function resetClearsSubchannelCacheBetweenRequests(): void
+    {
+        $message = $this->createMock(Message::class);
+        $message->method('getId')->willReturn(1);
+
+        $uow = $this->createMock(UnitOfWork::class);
+        $uow->method('getIdentityMap')->willReturn([Message::class => [1 => $message]]);
+        $this->entityManager->method('getUnitOfWork')->willReturn($uow);
+
+        $query = $this->createMock(\Doctrine\ORM\Query::class);
+        $query->method('getResult')->willReturn([]);
+        $queryBuilder = $this->createMock(\Doctrine\ORM\QueryBuilder::class);
+        $queryBuilder->method('where')->willReturnSelf();
+        $queryBuilder->method('setParameter')->willReturnSelf();
+        $queryBuilder->method('getQuery')->willReturn($query);
+
+        $this->channelRepository->expects(self::exactly(2))->method('createQueryBuilder')->willReturn($queryBuilder);
+
+        $this->runtime->getSubchannel($message);
+        $this->runtime->getSubchannel($message);
+        $this->runtime->reset();
+        $this->runtime->getSubchannel($message);
+    }
 }

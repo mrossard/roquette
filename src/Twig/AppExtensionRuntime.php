@@ -13,9 +13,10 @@ use App\Repository\UserChannelReadRepository;
 use App\Service\LinkPreviewService;
 use App\Service\MercurePublisher;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Twig\Extension\RuntimeExtensionInterface;
 
-class AppExtensionRuntime implements RuntimeExtensionInterface
+class AppExtensionRuntime implements RuntimeExtensionInterface, ResetInterface
 {
     private ?array $subchannelCache = null;
 
@@ -31,6 +32,11 @@ class AppExtensionRuntime implements RuntimeExtensionInterface
     public function getCachedLinkPreview(string $url): ?array
     {
         return $this->linkPreviewService->getCachedPreview($url);
+    }
+
+    public function reset(): void
+    {
+        $this->resetSubchannelCache();
     }
 
     public function resetSubchannelCache(): void

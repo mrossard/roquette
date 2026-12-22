@@ -38,6 +38,14 @@ if (document.querySelector('meta[name="frankenphp-hot-reload:url"]')) {
 // Service Worker for offline / PWA
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js');
+
+    // Clear SW caches on logout
+    document.addEventListener('click', (event) => {
+        const logoutLink = event.target.closest('a.logout-option, a[href="/logout"]');
+        if (logoutLink && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHE' });
+        }
+    });
 }
 
 // Initialize dedicated feature modules

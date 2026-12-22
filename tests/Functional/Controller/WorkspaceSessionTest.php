@@ -101,6 +101,9 @@ class WorkspaceSessionTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $userRepo = $this->entityManager->getRepository(User::class);
         $wsRepo = $this->entityManager->getRepository(Workspace::class);
         $chRepo = $this->entityManager->getRepository(Channel::class);
@@ -202,6 +205,7 @@ class WorkspaceSessionTest extends WebTestCase
         $this->client->followRedirect();
 
         // 3. Verify workspace avatar path is populated in DB
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->entityManager->clear();
         $wsRepo = $this->entityManager->getRepository(Workspace::class);
         $wsA = $wsRepo->findOneBy(['slug' => 'workspace-a']);
@@ -222,7 +226,9 @@ class WorkspaceSessionTest extends WebTestCase
         $this->client->followRedirect();
 
         // 6. Verify avatar path is null in DB
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->entityManager->clear();
+        $wsRepo = $this->entityManager->getRepository(Workspace::class);
         $wsA = $wsRepo->findOneBy(['slug' => 'workspace-a']);
         static::assertNull($wsA->getAvatarPath());
 

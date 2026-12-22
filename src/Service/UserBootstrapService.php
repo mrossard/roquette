@@ -10,9 +10,10 @@ use App\Entity\Workspace;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class UserBootstrapService
+class UserBootstrapService implements ResetInterface
 {
     private array $bootstrappedUsers = [];
 
@@ -24,6 +25,11 @@ class UserBootstrapService
         private readonly UniqueSlugGenerator $slugGenerator,
         private readonly RobotUserProvider $robotUserProvider,
     ) {}
+
+    public function reset(): void
+    {
+        $this->bootstrappedUsers = [];
+    }
 
     public function bootstrap(User $user): void
     {

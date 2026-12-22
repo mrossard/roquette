@@ -22,5 +22,6 @@ class HealthControllerTest extends WebTestCase
         static::assertIsArray($data);
         static::assertSame('UP', $data['status']);
         static::assertSame('UP', $data['services']['database']);
+        static::assertSame('UP', $data['services']['cache']);
     }
 }

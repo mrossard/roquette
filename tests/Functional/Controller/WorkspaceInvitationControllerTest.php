@@ -63,6 +63,9 @@ class WorkspaceInvitationControllerTest extends WebTestCase
 
     private function cleanup(): void
     {
+        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager->clear();
+
         $userRepo = $this->entityManager->getRepository(User::class);
         $wsRepo = $this->entityManager->getRepository(Workspace::class);
 

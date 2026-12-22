@@ -44,7 +44,7 @@ class LinkPreviewControllerTest extends WebTestCase
         $this->entityManager->flush();
     }
 
-    private function createAndLoginUser(): User
+    private function createAndLoginUser(): void
     {
         $user = new User();
         $user->setUsername('test_preview_user');
@@ -57,8 +57,6 @@ class LinkPreviewControllerTest extends WebTestCase
         $this->entityManager->flush();
 
         $this->client->loginUser($user);
-
-        return $user;
     }
 
     #[Test]

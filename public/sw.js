@@ -1,14 +1,7 @@
-const CACHE_NAME = 'roquette-v1';
-const STATIC_ASSETS = [
-    '/',
-];
+const CACHE_NAME = 'roquette-v2';
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(STATIC_ASSETS);
-        })
-    );
+    event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -19,8 +12,16 @@ self.addEventListener('activate', (event) => {
                     .filter((name) => name !== CACHE_NAME)
                     .map((name) => caches.delete(name))
             );
-        })
+        }).then(() => self.clients.claim())
     );
+});
+
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'CLEAR_CACHE') {
+        event.waitUntil(
+            caches.keys().then((cacheNames) => Promise.all(cacheNames.map((name) => caches.delete(name))))
+        );
+    }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -28,21 +29,31 @@ self.addEventListener('fetch', (event) => {
 
     if (
         event.request.method !== 'GET' ||
-        !url.origin.startsWith(self.location.origin) ||
-        url.pathname.startsWith('/.well-known/mercure') ||
-        url.pathname.startsWith('/emojis/') ||
-        (event.request.headers.get('Accept') && event.request.headers.get('Accept').includes('text/event-stream'))
+        url.origin !== self.location.origin
     ) {
+        return;
+    }
+
+    // Only cache public static assets; never cache authenticated pages, channels, DMs, or user files
+    const isPublicStaticAsset =
+        url.pathname.startsWith('/assets/') ||
+        url.pathname.startsWith('/icons/') ||
+        url.pathname.startsWith('/favicon') ||
+        url.pathname === '/manifest.webmanifest';
+
+    if (!isPublicStaticAsset) {
         return;
     }
 
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                const cloned = response.clone();
-                caches.open(CACHE_NAME).then((cache) => {
-                    cache.put(event.request, cloned);
-                });
+                if (response.ok) {
+                    const cloned = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => {
+                        cache.put(event.request, cloned);
+                    });
+                }
                 return response;
             })
             .catch(() => {
